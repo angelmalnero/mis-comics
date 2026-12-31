@@ -39,8 +39,13 @@ Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm 
 - La release va sin `minifyEnabled`: ahorra poco y puede romper los plugins de Capacitor.
 - Los secretos solo se leen en `main`. En un pull request se firma con una clave de usar y tirar y no se publica nada.
 
+## Web sin conexión
+- `src/sw.ts` (reglas en `src/lib/sinred.ts`) solo guarda la lista de archivos que `vite.config.ts` le escribe al compilar. Nunca añadirle un `cache.put`: así no puede guardar nada de `/api`.
+- La página va primero a internet, así que una versión nueva sale a la primera. La versión es una huella de los archivos; no se cambia a mano.
+- En la APK no se registra (`src/lib/instala.ts`).
+
 ## Hecho
-Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva, varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda) y encuadre de los lomos.
+Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva, varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda), encuadre de los lomos y web sin conexión.
 
 ## Encuadre de los lomos
 - `obra.encuadre` guarda el punto de la imagen que queda en el centro, el zoom y la forma de la imagen; nunca píxeles, para que valga en cualquier pantalla. Es opcional y no lleva índice, así que no cambia el esquema de Dexie ni el de D1.

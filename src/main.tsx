@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { db, useDatos } from './lib/db'
 import { arranca, useSinc } from './lib/enchufe'
 import { cargaEjemplo } from './lib/ejemplo'
+import { preparaSinRed } from './lib/instala'
 import { DEMO } from './lib/tipos'
 import { useRuta } from './piezas/base'
 import { Ajustes } from './pantallas/Ajustes'
@@ -50,5 +51,6 @@ class Red extends Component<{ children: ReactNode }, { mal?: Error }> {
 
 if (Capacitor.isNativePlatform()) Movil.addListener('backButton', () => (/^#?\/?$/.test(location.hash) ? Movil.exitApp() : history.back()))
 arranca()
+preparaSinRed()
 if (DEMO) db.obras.count().then(n => { if (!n) cargaEjemplo() })
 createRoot(document.getElementById('app')!).render(<StrictMode><Red><App /></Red></StrictMode>)

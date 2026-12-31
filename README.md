@@ -62,7 +62,9 @@ Se prepara una vez:
 3. En el proyecto, **Settings → Variables and Secrets**, añade un secreto (tipo *Secret*) llamado `CLAVE` con tu contraseña, de 12 letras o más. Hasta entonces la API no se abre a nadie.
 4. Abre la dirección `mis-comics.….workers.dev` en el ordenador, entra en Ajustes y pon la contraseña. Ahí mismo aparece la dirección para el móvil.
 
-Después, cada cambio en `main` se publica solo. Ninguna copia ni contraseña debe subirse a este repositorio.
+Después de la primera visita, la versión de ordenador se abre también sin internet. Para instalarla, abre el menú de Chrome o Edge y elige instalar **Mis cómics**.
+
+Cada cambio en `main` se publica solo. Ninguna copia ni contraseña debe subirse a este repositorio.
 
 ## Desarrollo
 

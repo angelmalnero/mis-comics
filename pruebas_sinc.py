@@ -47,6 +47,8 @@ with sync_playwright() as pw:
     movil.reload(); movil.goto(URL + '#/ajustes'); expect(movil.get_by_text('Todo sincronizado')).to_be_visible(); print('al recargar sigue dentro: bien')
     # Sin conexión se puede apuntar, y al volver se junta
     movil.context.set_offline(True); movil.evaluate("location.hash = '#/faltan'"); movil.locator('.numeros button:not([aria-pressed=true])').first.click(); movil.evaluate("h => location.hash = h", ficha); expect(movil.locator('.tramo .sep h2').first).to_have_text('5 de 6'); movil.wait_for_timeout(3500)
+    movil.reload(); expect(movil.locator('.tramo .sep h2').first).to_have_text('5 de 6'); print('abrir sin conexión: bien')
+    guardado = movil.evaluate("(async () => (await Promise.all((await caches.keys()).map(async n => (await (await caches.open(n)).keys()).map(r => r.url)))).flat())()"); assert guardado and not [x for x in guardado if '/api' in x], guardado
     movil.context.set_offline(False); movil.wait_for_timeout(2000)
     pc.goto(URL + '#/ajustes'); pc.get_by_role('button', name='Sincronizar ahora').click(); pc.wait_for_timeout(800); pc.goto(URL + '#' + ficha); expect(pc.locator('.tramo .sep h2').first).to_have_text('5 de 6'); print('apuntar sin conexión: bien')
     # Si la contraseña cambia se avisa en cualquier pantalla
