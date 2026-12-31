@@ -8,6 +8,7 @@ import { Cabeza, Hoja, atras } from '../piezas/base'
 import { Carrusel } from '../piezas/Carrusel'
 import { Lomos } from '../piezas/Lomos'
 import { EligeSitio } from './Almacen'
+import { Reparto } from './Reparto'
 
 export function Ficha({ d, id, n }: { d: Datos; id: string; n?: number }) {
   const obra = d.obras.find(o => o.id === id)
@@ -22,6 +23,7 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
   const [foco, ponFoco] = useState(() => Math.min(total, n || mios.at(-1) || 1))
   const [nuevo, ponNuevo] = useState<number>()
   const [hoja, ponHoja] = useState<'tomo' | 'editar' | 'sitio' | 'todos' | null>(null)
+  const [fotos, ponFotos] = useState<File[]>()
   const f = Math.min(foco, total), t = tomos.get(f), si = !!t?.loTengo, unico = obra.tipo === 'unico'
   const sitio = d.sitios.find(s => s.id === t?.sitioId), grupos = dondeEsta(obra, d)
   // Lo normal es que el tomo nuevo vaya con los demás
@@ -52,7 +54,10 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
         <section className="tramo">
           <div className="ancho fila sep"><h2>{obra.total === null ? `Tienes ${mios.length}` : `${mios.length} de ${obra.total}`}</h2><p>{obra.total === null ? 'No sé cuántos tomos son. Ponlo en Editar.' : fal.length ? `Te ${fal.length === 1 ? 'falta el' : 'faltan'} ${rangos(fal)}.` : estadoDe(obra, d.tomos).texto + '.'}</p></div>
           <div className="ancho sinbalda"><Lomos obra={obra} total={total} tomos={tomos} foco={f} alTocar={x => { ponFoco(x); ponNuevo(undefined) }} nuevo={nuevo} /></div>
-          {fal.length > 1 && <div className="ancho"><button className="enlace" onClick={() => ponHoja('todos')}>Los tengo todos</button></div>}
+          <div className="ancho botones bajolomos">
+            <label className="borde foto">Poner varias portadas<input type="file" accept="image/*" multiple onChange={e => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) ponFotos(l) }} /></label>
+            {fal.length > 1 && <button className="enlace" onClick={() => ponHoja('todos')}>Los tengo todos</button>}
+          </div>
         </section>
       )}
       <section className="ancho tramo">
@@ -63,6 +68,7 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
           ))}</ul>
         ) : <p>Cuando tengas algún tomo podrás apuntar dónde lo guardas.</p>}
       </section>
+      {fotos && <Reparto obra={obra} total={total} tomos={tomos} fotos={fotos} cierra={() => ponFotos(undefined)} />}
       {hoja === 'tomo' && t && <DetalleTomo obra={obra} tomo={t} cierra={() => ponHoja(null)} />}
       {hoja === 'editar' && <Editar obra={obra} mios={mios} cierra={() => ponHoja(null)} />}
       {hoja === 'sitio' && <EligeSitio d={d} obra={obra} mios={mios} numero={unico ? undefined : si ? f : undefined} cierra={() => ponHoja(null)} />}

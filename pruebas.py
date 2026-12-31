@@ -37,11 +37,25 @@ with sync_playwright() as p:
     assert 'te falta el 6' in q('que me falta de absolute martian manhunter'); assert '3,13' in q('con 20 euros que compro'); print('preguntas a Tomo: bien')
     # Me faltan y deshacer
     g.goto(B + '#/faltan'); g.click('.numeros button'); expect(g.locator('h1')).to_have_text('No te falta ninguno'); g.click('.numeros button'); expect(g.locator('h1')).to_have_text('Te falta 1'); print('tachar y deshacer: bien')
+    # Varias portadas: por nombre, por orden, cambiar a mano y avisar de la que se sustituye
+    foto = lambda nombre, de: {'name': nombre, 'mimeType': 'image/webp', 'buffer': open(f'src/ejemplo/{de}.webp', 'rb').read()}
+    varias = lambda *l: (g.set_input_files('.bajolomos input[type=file]', files=list(l)), expect(g.locator('.reparto li')).to_have_count(len(l)))
+    elegidos = lambda: g.locator('.reparto select').evaluate_all('l => l.map(x => x.value)')
+    portadas = lambda: g.evaluate("new Promise(ok => { const r = indexedDB.open('mis-comics'); r.onsuccess = () => { const q = r.result.transaction('tomos').objectStore('tomos').getAll(); q.onsuccess = () => { r.result.close(); ok(Object.fromEntries(q.result.filter(t => t.portada).map(t => [t.numero, t.portada]))) } } })")
+    g.goto(B); g.click('.puesto'); varias(foto('IMG_0012.webp', 'faro-1'), foto('Martian Manhunter 03.webp', 'faro-3'), foto('IMG_0013.webp', 'faro-2'))
+    assert elegidos() == ['1', '3', '2'], elegidos()
+    g.locator('.reparto select').first.select_option('2'); assert elegidos() == ['2', '3', '1'], elegidos(); g.locator('.reparto select').nth(1).select_option('')
+    assert portadas() == {}, 'no se guarda nada antes de tiempo'
+    g.click('text=Guardar 2 portadas'); expect(g.locator('dialog')).to_have_count(0); antes = portadas(); assert list(antes) == ['1', '2'] and all(x.startswith('data:image/') for x in antes.values())
+    varias(foto('tomo 2.webp', 'faro-5'), foto('otra.webp', 'faro-6')); assert elegidos() == ['2', '3']; expect(g.locator('dialog .nota2')).to_have_text('Vas a cambiar la portada del tomo 2. La de ahora se pierde.')
+    g.click('dialog >> text=Cerrar'); assert portadas() == antes, 'cerrar no guarda'
+    g.set_input_files('.bajolomos input[type=file]', files=[{'name': 'rota.jpg', 'mimeType': 'image/jpeg', 'buffer': b'no'}, foto('tomo 2.webp', 'faro-5')]); expect(g.locator('dialog [role=alert]')).to_contain_text('rota.jpg'); g.click('text=Guardar 1 portada'); expect(g.locator('dialog')).to_have_count(0)
+    ahora = portadas(); assert list(ahora) == ['1', '2'] and ahora['1'] == antes['1'] and ahora['2'] != antes['2']; print('varias portadas: bien')
     # Sacar de la caja, copia, vaciar, recuperar
     g.goto(B + '#/almacen'); g.click('.sitio'); g.click('text=Sacar'); expect(g.locator('text=Está vacío')).to_be_visible(); g.click('text=Meter cómics'); g.click('dialog >> text=Todos'); g.click('dialog >> text=Cerrar'); expect(g.locator('.contenido li')).to_have_count(1)
     g.goto(B + '#/ajustes')
     with g.expect_download() as dl: g.click('text=Guardar copia')
-    f = dl.value.path(); datos = json.load(open(f)); assert len(datos['tomos']) >= 5 and len(datos['sitios']) == 1
+    f = dl.value.path(); datos = json.load(open(f)); assert len(datos['tomos']) >= 5 and len([t for t in datos['tomos'] if t.get('portada')]) == 2 and len(datos['sitios']) == 1
     g.evaluate("indexedDB.deleteDatabase('mis-comics')"); g.reload(); g.goto(B + '#/ajustes')
     g.set_input_files('input[type=file]', files=[{'name': 'c.json', 'mimeType': 'application/json', 'buffer': open(f, 'rb').read()}]); g.click('text="Sustituir"'); expect(g.locator('text=Copia recuperada')).to_be_visible()
     g.goto(B); expect(g.locator('.puesto')).to_have_count(1); print('copia, vaciar y recuperar: bien')

@@ -40,7 +40,7 @@ Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm 
 - Los secretos solo se leen en `main`. En un pull request se firma con una clave de usar y tirar y no se publica nada.
 
 ## Hecho
-Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions y firma definitiva.
+Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva y varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda).
 
 ## Por hacer
-1. Varias portadas a la vez y elegir el encuadre del dibujo de los lomos.
+1. Elegir el encuadre del dibujo de los lomos.
