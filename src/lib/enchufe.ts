@@ -25,15 +25,23 @@ export function sincAhora(): Promise<void> {
   return enMarcha
 }
 
+/** Vale escrita de cualquier manera: con o sin https, con barra o copiada de otra pantalla. Siempre cifrada, salvo en este mismo ordenador. */
+export function direccion(t: string) {
+  let u: URL
+  try { u = new URL(/^https?:\/\//i.test(t.trim()) ? t.trim() : `https://${t.trim()}`) } catch { throw new ErrorSinc('Esa dirección no está bien escrita.') }
+  if (u.protocol === 'http:' && u.hostname !== 'localhost') u.protocol = 'https:'
+  return u.origin
+}
+
 export async function conecta(c: Conexion) {
-  c = { repo: c.repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/(\.git)?\/?$/, ''), token: c.token.trim() }
+  c = { url: direccion(c.url), clave: c.clave.trim() }
   await comprueba(c)
   await db.aparato.put({ clave: 'conexion', valor: c })
   pon({ conexion: c })
   await sincAhora()
 }
 
-/** Los cómics se quedan aquí y en GitHub; solo dejan de hablarse. */
+/** Los cómics se quedan aquí y en la base de datos; solo dejan de hablarse. */
 export async function desconecta() {
   await db.aparato.bulkDelete(['conexion', 'base'])
   pon({ conexion: undefined, fase: 'apagada', texto: '', cuando: undefined })
@@ -42,7 +50,7 @@ export async function desconecta() {
 export async function arranca() {
   if (DEMO) return
   const c = (await db.aparato.get('conexion'))?.valor as Conexion | undefined
-  if (c) { pon({ conexion: c }); sincAhora() }
+  if (c?.url) { pon({ conexion: c }); sincAhora() }
   alCambiar.add(() => { if (!estado.conexion) return; clearTimeout(reloj); reloj = setTimeout(sincAhora, 3000) })
   addEventListener('online', () => sincAhora())
   document.addEventListener('visibilitychange', () => sincAhora())

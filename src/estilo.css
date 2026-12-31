@@ -120,7 +120,7 @@ input[type=checkbox] { width: 26px; min-height: 26px; height: 26px; margin: 0; a
 .compra { display: grid; grid-template-columns: 56px 1fr auto; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid rgba(255, 246, 228, .2) } .compra b, .compra span { display: block } .compra span { color: var(--suave); font-size: 16px } .compra .enlace { min-height: 40px; font-size: 15px }
 .suma { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 0 } .suma strong { font: 400 29px var(--titulo); color: var(--amarillo) } .sinprecio { padding-top: 26px }
 
-.pasos { padding-left: 22px; display: grid; gap: 14px; margin: 18px 0 } .pasos a { display: inline-block; font-weight: 800; padding: 6px 0 } .corto { padding-top: 8px }
+.corto { padding-top: 8px }
 .problema { display: block; background: var(--amarillo); color: var(--fondo); font-weight: 700; padding: calc(12px + env(safe-area-inset-top)) 20px 12px; text-align: center }
 
 .vacia { display: grid; justify-items: center; align-content: center; gap: 16px; text-align: center; padding: 40px 24px calc(var(--menu) + 30px); background: var(--cereza) } .vacia p { max-width: 34ch; font-size: 18px }
@@ -144,3 +144,5 @@ input[type=checkbox] { width: 26px; min-height: 26px; height: 26px; margin: 0; a
   .unsitio { grid-template-columns: 420px 1fr; gap: 56px } .charla { padding-bottom: 110px } .escribe { bottom: 0 } .compra { grid-template-columns: 80px 1fr auto }
 }
 @media (prefers-reduced-motion: reduce) { *, ::after, ::before { animation: none !important; transition: none !important } }
+
+.direccion { overflow-wrap: anywhere; user-select: all }

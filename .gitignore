@@ -5,3 +5,4 @@ demo
 .dev.vars
 .DS_Store
 mis-comics-*.json
+.wrangler

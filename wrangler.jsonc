@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // El nombre tiene que ser el mismo que el del proyecto en Cloudflare.
+  "name": "mis-comics",
+  "main": "api/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // La versión de ordenador y la API salen del mismo sitio.
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
+  // Sin database_id a propósito: Cloudflare crea la base de datos en el primer despliegue.
+  "d1_databases": [{ "binding": "DB", "database_name": "mis-comics" }]
+  // La contraseña es el secreto CLAVE. Se pone en Cloudflare, nunca aquí.
+}

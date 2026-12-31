@@ -19,14 +19,18 @@ App personal y en español para llevar una colección de cómics. React + Vite +
 - Tomo es una caja de cartón. Habla corto y claro, y si no sabe algo lo dice.
 
 ## Comandos
-Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm run android`. Recorrido completo: `npm run build && npx vite preview` y `python3 pruebas.py`; sincronización con dos navegadores, `python3 pruebas_sinc.py` (necesitan Playwright).
+Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm run android`, `npm run api` (web y API en local, con `CLAVE` en `.dev.vars`). Recorrido completo: `npm run build && npx vite preview` y `python3 pruebas.py`; sincronización con dos navegadores, `python3 pruebas_sinc.py` (necesitan Playwright).
 
 ## Sincronización
-- `src/lib/sinc.ts` usa la API de Git de GitHub sobre un repositorio privado del usuario: `coleccion.json` y una imagen por archivo en `portadas/`. Sin servidor.
+- Base de datos común en Cloudflare D1 y API en `api/worker.ts`, que sirve también la web. `wrangler.jsonc` no lleva `database_id`: se crea al desplegar. El usuario eligió esto en vez de GitHub.
+- Tablas `obras`, `tomos`, `sitios` (JSON en `datos` más columnas calculadas) y `portadas` por huella. Las crea la propia API la primera vez.
+- `estado.rev` sube con cada escritura. `POST /api/cambios` entra entero o nada, y da 409 si la revisión no es la última.
+- `src/lib/sinc.ts` habla con la API y mantiene la copia de cada aparato. Si `estado.base` cambia, es otra base de datos: juntar, no borrar.
+- La contraseña es el secreto `CLAVE` de Cloudflare.
 - `src/lib/mezcla.ts` junta a tres bandas (aquí, fuera y la última vez que coincidieron). Gana lo más reciente; entre borrar y cambiar, gana cambiar.
 - `mod` lo ponen los ganchos de `db.ts`. No escribirlo a mano.
 - `src/lib/enchufe.ts` decide cuándo: al abrir, al volver, 3 s después de un cambio y cada minuto.
-- La llave vive en la tabla `aparato`, que no se copia ni se sincroniza. No imprimirla nunca.
+- La contraseña de cada aparato vive en la tabla `aparato`, que no se copia ni se sincroniza. No imprimirla nunca.
 - La colección de ejemplo no se sube.
 
 ## Hecho

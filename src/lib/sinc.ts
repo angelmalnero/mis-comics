@@ -3,41 +3,37 @@ import { baseDe, mezcla, type Base } from './mezcla'
 import type { Datos } from './tipos'
 
 /**
- * Sincroniza usando un repositorio PRIVADO de GitHub del usuario como almacén gratuito.
- * coleccion.json lleva las fichas; las imágenes van aparte, una por archivo, con su huella como nombre.
+ * Pone de acuerdo este aparato con la base de datos común, a través de la API de `api/worker.ts`.
+ * La común es la que manda; la de aquí es una copia para que la app funcione sin conexión.
  */
-export type Conexion = { repo: string; token: string }
+export type Conexion = { url: string; clave: string }
 type Tabla = 'obras' | 'tomos' | 'sitios'
 const TABLAS: Tabla[] = ['obras', 'tomos', 'sitios']
 type Bases = Record<Tabla, Base>
-const API = 'https://api.github.com', RAMA = 'main', ARCHIVO = 'coleccion.json', LOTE = 3_000_000
+type Fuera = Datos & { rev: number; base: string; portadas: string[] }
 
 export class ErrorSinc extends Error { constructor(m: string, public pasajero = false) { super(m) } }
 
-async function gh(c: Conexion, ruta: string, op: { method?: string; body?: unknown; crudo?: boolean } = {}): Promise<{ estado: number; datos: any }> {
+async function pide(c: Conexion, ruta: string, op: { method?: string; body?: string; crudo?: boolean } = {}, vez = 0): Promise<{ estado: number; datos: any }> {
   let r: Response
   try {
-    r = await fetch(`${API}/repos/${c.repo}${ruta}`, {
-      method: op.method, cache: 'no-store', body: op.body ? JSON.stringify(op.body) : undefined,
-      headers: { Authorization: `Bearer ${c.token}`, Accept: op.crudo ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-    })
+    r = await fetch(`${c.url}/api${ruta}`, { method: op.method, cache: 'no-store', body: op.body, headers: { Authorization: `Bearer ${encodeURIComponent(c.clave)}` } })
   } catch { throw new ErrorSinc('Sin conexión. Lo intento luego.', true) }
-  if (r.status === 401) throw new ErrorSinc('GitHub no acepta la llave. Puede que haya caducado: crea otra y pégala.')
-  if (r.status === 429 || (r.status === 403 && (r.headers.get('retry-after') || r.headers.get('x-ratelimit-remaining') === '0'))) throw new ErrorSinc('GitHub pide una pausa. Lo intento luego.', true)
-  if (r.status === 403) throw new ErrorSinc('La llave no puede escribir en ese repositorio. Revisa que tenga permiso de «Contents: Read and write».')
-  if (r.status >= 500) throw new ErrorSinc('GitHub no responde. Lo intento luego.', true)
-  return { estado: r.status, datos: r.ok ? (op.crudo ? await r.text() : await r.json()) : null }
+  // La primera vez de todas, la API crea sus tablas y pide que se repita
+  if (r.status === 425 && vez < 3) return pide(c, ruta, op, vez + 1)
+  if (r.status === 401) throw new ErrorSinc('La contraseña no es esa.')
+  if (r.status === 503 && (await r.clone().json().catch(() => null))?.error === 'sin-clave') throw new ErrorSinc('Falta poner la contraseña en Cloudflare, o tiene menos de 12 letras.')
+  if (r.status === 429 || r.status >= 500) throw new ErrorSinc('La base de datos no responde. Lo intento luego.', true)
+  if (!r.ok) return { estado: r.status, datos: null }
+  try { return { estado: r.status, datos: op.crudo ? await r.text() : await r.json() } } catch { throw new ErrorSinc('En esa dirección no está la API de Mis cómics.') }
 }
 
-export async function comprueba(c: Conexion) {
-  if (!/^[\w.-]+\/[\w.-]+$/.test(c.repo)) throw new ErrorSinc('Escribe el repositorio así: usuario/nombre')
-  const { estado, datos } = await gh(c, '')
-  if (estado === 404) throw new ErrorSinc('No encuentro ese repositorio. Comprueba el nombre y que la llave tenga acceso a él.')
-  if (!datos) throw new ErrorSinc('GitHub no ha dejado abrir ese repositorio.')
-  // Nunca guardar la colección a la vista de todos
-  if (!datos.private) throw new ErrorSinc('Ese repositorio es público y cualquiera vería tu colección. Usa uno privado.')
-  if (datos.permissions && !datos.permissions.push) throw new ErrorSinc('La llave no puede escribir en ese repositorio. Revisa que tenga permiso de «Contents: Read and write».')
+const lee = async (c: Conexion) => {
+  const { datos } = await pide(c, '/estado')
+  if (!Number.isInteger(datos?.rev)) throw new ErrorSinc('En esa dirección no está la API de Mis cómics.')
+  return datos as { rev: number; base: string }
 }
+export const comprueba = async (c: Conexion) => { await lee(c) }
 
 const huella = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('')
 const esImagen = (k: string, v: unknown): v is string => (k === 'portada' || k === 'panorama') && typeof v === 'string'
@@ -67,76 +63,54 @@ async function separa(d: Datos) {
   return { d: { obras, tomos, sitios } as Datos, imagenes }
 }
 
-const orden = (d: Datos) => JSON.stringify({ app: 'mis-comics', version: 1, ...Object.fromEntries(TABLAS.map(t => [t, [...(d[t] as any[])].sort((a, b) => (a.id < b.id ? -1 : 1))])) })
-
-async function lee(c: Conexion) {
-  let ref = await gh(c, `/git/ref/heads/${RAMA}`)
-  if (ref.estado === 404 || ref.estado === 409) {
-    // Repositorio recién creado, sin nada dentro
-    await gh(c, '/contents/LEEME.md', { method: 'PUT', body: { message: 'Empezar', branch: RAMA, content: btoa('Datos de la app Mis comics. No los cambies a mano.\n') } })
-    ref = await gh(c, `/git/ref/heads/${RAMA}`)
-    if (!ref.datos) throw new ErrorSinc('No he podido preparar el repositorio. Créalo vacío y vuelve a probar.')
-  }
-  return ref.datos.object.sha as string
-}
-
-async function abre(c: Conexion, commit: string) {
-  const { datos: co } = await gh(c, `/git/commits/${commit}`)
-  const { datos: ar } = await gh(c, `/git/trees/${co.tree.sha}?recursive=1`)
-  const archivos = new Map<string, string>(ar.tree.filter((x: any) => x.type === 'blob').map((x: any) => [x.path, x.sha]))
-  let d: Datos = { obras: [], tomos: [], sitios: [] }
-  if (archivos.has(ARCHIVO)) {
-    const { datos } = await gh(c, `/git/blobs/${archivos.get(ARCHIVO)}`, { crudo: true })
-    let j: any
-    try { j = JSON.parse(datos) } catch { j = null }
-    if (j?.app !== 'mis-comics' || !TABLAS.every(t => Array.isArray(j[t]))) throw new ErrorSinc('Los datos guardados en GitHub no se entienden. No he tocado nada.')
-    if (j.version !== 1) throw new ErrorSinc('El otro aparato tiene una versión más nueva de la app. Actualiza esta.')
-    d = { obras: j.obras, tomos: j.tomos, sitios: j.sitios }
-  }
-  return { arbol: co.tree.sha as string, archivos, d }
-}
-
 export type Resultado = { cambioAqui: boolean; cambioFuera: boolean }
 
 export async function sincroniza(c: Conexion, intentos = 4): Promise<Resultado> {
-  const guardado = (await db.aparato.get('base'))?.valor as { repo: string; commit: string; bases: Bases } | undefined
-  const antes = guardado?.repo === c.repo ? guardado : undefined
+  const guardado = (await db.aparato.get('base'))?.valor as { base: string; rev: number; bases: Bases } | undefined
+  const ahora = await lee(c), mios = await locales()
+  // Con otra base de datos (o una recién creada) no hay pasado común: se junta todo y no se borra nada
+  const antes = guardado?.base === ahora.base ? guardado : undefined
   const bases: Bases = antes?.bases ?? { obras: {}, tomos: {}, sitios: {} }
-  const commit = await lee(c), mios = await locales()
   const igual = (t: Tabla) => { const b = baseDe(mios[t]), k = Object.keys(b); return k.length === Object.keys(bases[t]).length && k.every(i => b[i] === bases[t][i]) }
-  if (antes?.commit === commit && TABLAS.every(igual)) return { cambioAqui: false, cambioFuera: false }
+  if (antes?.rev === ahora.rev && TABLAS.every(igual)) return { cambioAqui: false, cambioFuera: false }
 
-  const fuera = await abre(c, commit), { d: aqui, imagenes } = await separa(mios)
-  const final: Datos = { obras: mezcla(aqui.obras, fuera.d.obras, bases.obras), tomos: [], sitios: mezcla(aqui.sitios, fuera.d.sitios, bases.sitios) }
+  const { datos } = await pide(c, '/coleccion')
+  if (!datos || !TABLAS.every(t => Array.isArray(datos[t]))) throw new ErrorSinc('Lo que hay en la base de datos no se entiende. No he tocado nada.')
+  const fuera = datos as Fuera, { d: aqui, imagenes } = await separa(mios), alli = new Set(fuera.portadas)
+  const final: Datos = { obras: mezcla(aqui.obras, fuera.obras, bases.obras), tomos: [], sitios: mezcla(aqui.sitios, fuera.sitios, bases.sitios) }
   const vivas = new Set(final.obras.map(o => o.id)), sitios = new Set(final.sitios.map(s => s.id))
   // Si se borró una obra entera, sus tomos sueltos no pintan nada
-  final.tomos = mezcla(aqui.tomos, fuera.d.tomos, bases.tomos).filter(t => vivas.has(t.obraId)).map(t => (t.sitioId && !sitios.has(t.sitioId) ? { ...t, sitioId: undefined } : t))
+  final.tomos = mezcla(aqui.tomos, fuera.tomos, bases.tomos).filter(t => vivas.has(t.obraId)).map(t => (t.sitioId && !sitios.has(t.sitioId) ? { ...t, sitioId: undefined } : t))
 
   // 1. Traer las imágenes que aquí no están, antes de tocar nada
   const usadas = new Set<string>()
   for (const t of ['obras', 'tomos'] as const) for (const x of final[t] as any[]) for (const k of ['portada', 'panorama']) if (typeof x[k] === 'string' && x[k][0] === '@') usadas.add(x[k].slice(1))
-  const pedir = [...usadas].filter(h => !imagenes.has(h) && fuera.archivos.has(`portadas/${h}.txt`))
-  for (let i = 0; i < pedir.length; i += 6) await Promise.all(pedir.slice(i, i + 6).map(async h => { const { datos } = await gh(c, `/git/blobs/${fuera.archivos.get(`portadas/${h}.txt`)}`, { crudo: true }); if (datos) imagenes.set(h, datos) }))
+  const pedir = [...usadas].filter(h => !imagenes.has(h) && alli.has(h))
+  for (let i = 0; i < pedir.length; i += 6) await Promise.all(pedir.slice(i, i + 6).map(async h => { const { datos } = await pide(c, `/portadas/${h}`, { crudo: true }); if (datos) imagenes.set(h, datos) }))
 
-  // 2. Subir en un solo paso: o entra todo o no entra nada
-  let nuevo = commit
-  const texto = orden(final)
-  if (texto !== orden(fuera.d) || !fuera.archivos.has(ARCHIVO)) {
-    let arbol = fuera.arbol, lote: any[] = [], peso = 0
-    const suelta = async () => { if (!lote.length) return; const { datos } = await gh(c, '/git/trees', { method: 'POST', body: { base_tree: arbol, tree: lote } }); if (!datos) throw new ErrorSinc('GitHub no ha aceptado los datos. Lo intento luego.', true); arbol = datos.sha; lote = []; peso = 0 }
-    const mete = async (path: string, content: string) => { if (peso + content.length > LOTE) await suelta(); lote.push({ path, mode: '100644', type: 'blob', content }); peso += content.length }
-    for (const h of usadas) if (!fuera.archivos.has(`portadas/${h}.txt`) && imagenes.has(h)) await mete(`portadas/${h}.txt`, imagenes.get(h)!)
-    await mete(ARCHIVO, texto)
-    await suelta()
-    const { datos: co } = await gh(c, '/git/commits', { method: 'POST', body: { message: 'Sincronizar', tree: arbol, parents: [commit] } })
-    if (!co) throw new ErrorSinc('GitHub no ha aceptado los datos. Lo intento luego.', true)
-    const { estado } = await gh(c, `/git/refs/heads/${RAMA}`, { method: 'PATCH', body: { sha: co.sha, force: false } })
-    if (estado >= 400) {
+  // 2. Subir: primero las imágenes nuevas y luego las fichas que cambian, todas de una vez
+  let rev = fuera.rev
+  const poner = {} as Record<Tabla, unknown[]>, quitar = {} as Record<Tabla, string[]>
+  for (const t of TABLAS) {
+    const suyas = new Map((fuera[t] as any[]).map(x => [x.id, JSON.stringify(x)])), quedan = new Set(final[t].map(x => x.id))
+    poner[t] = (final[t] as any[]).filter(x => JSON.stringify(x) !== suyas.get(x.id))
+    quitar[t] = [...suyas.keys()].filter(id => !quedan.has(id))
+  }
+  if (TABLAS.some(t => poner[t].length || quitar[t].length)) {
+    const subir = [...usadas].filter(h => !alli.has(h) && imagenes.has(h))
+    for (let i = 0; i < subir.length; i += 4) await Promise.all(subir.slice(i, i + 4).map(async h => {
+      const { estado } = await pide(c, `/portadas/${h}`, { method: 'PUT', body: imagenes.get(h)! })
+      if (estado === 413) throw new ErrorSinc('Hay una portada que pesa demasiado. Ponle otra foto más pequeña.')
+      if (estado >= 400) throw new ErrorSinc('No se ha podido guardar una portada. Lo intento luego.', true)
+    }))
+    const { estado, datos: r } = await pide(c, '/cambios', { method: 'POST', body: JSON.stringify({ rev, poner, quitar }) })
+    if (estado === 409) {
       // El otro aparato ha escrito a la vez: volver a empezar con lo suyo dentro
       if (intentos > 1) return sincroniza(c, intentos - 1)
       throw new ErrorSinc('El otro aparato está guardando ahora mismo. Lo intento luego.', true)
     }
-    nuevo = co.sha
+    if (!r) throw new ErrorSinc('La base de datos no ha aceptado los cambios. Lo intento luego.', true)
+    rev = r.rev
   }
 
   // 3. Guardar aquí, sin pisar lo que se haya tocado mientras tanto
@@ -151,7 +125,7 @@ export async function sincroniza(c: Conexion, intentos = 4): Promise<Resultado> 
       if (quitar.length) await tabla.bulkDelete(quitar)
       if (poner.length || quitar.length) cambioAqui = true
     }
-    await db.aparato.put({ clave: 'base', valor: { repo: c.repo, commit: nuevo, bases: { obras: baseDe(final.obras), tomos: baseDe(final.tomos), sitios: baseDe(final.sitios) } } })
+    await db.aparato.put({ clave: 'base', valor: { base: fuera.base, rev, bases: { obras: baseDe(final.obras), tomos: baseDe(final.tomos), sitios: baseDe(final.sitios) } } })
   }))
-  return { cambioAqui, cambioFuera: nuevo !== commit }
+  return { cambioAqui, cambioFuera: rev !== fuera.rev }
 }

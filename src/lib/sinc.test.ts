@@ -1,43 +1,35 @@
 import 'fake-indexeddb/auto'
+import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import worker, { type D1 } from '../../api/worker'
 import { recupera } from './copia'
 import { borraObra, borraSitio, cambiaTomos, comoLlega, db } from './db'
+import { direccion } from './enchufe'
 import { mezcla } from './mezcla'
 import { comprueba, sincroniza } from './sinc'
 
-/** Un GitHub de mentira, con lo justo: archivos, árboles, commits y una rama que solo avanza. */
-function github() {
-  const blobs = new Map<string, string>(), arboles = new Map<string, Map<string, string>>(), commits = new Map<string, { tree: string; parents: string[] }>()
-  let rama: string | undefined, n = 0
-  const id = (p: string) => p + ++n
+/** La API de verdad (api/worker.ts) sobre un SQLite en memoria que hace de D1. */
+function nube() {
+  const sql = new DatabaseSync(':memory:')
+  const una = (q: string, v: any[] = []): any => ({ bind: (...x: any[]) => una(q, x), first: async () => sql.prepare(q).get(...v) ?? null, all: async () => ({ results: sql.prepare(q).all(...v) }), run: async () => sql.prepare(q).run(...v), ya: () => ({ results: /^\s*SELECT/i.test(q) ? sql.prepare(q).all(...v) : (sql.prepare(q).run(...v), []) }) })
+  const DB: D1 = { prepare: q => una(q), batch: async l => { sql.exec('BEGIN'); try { const r = l.map((s: any) => s.ya()); sql.exec('COMMIT'); return r } catch (e) { sql.exec('ROLLBACK'); throw e } } }
   const g = {
-    privado: true, corta: false, antesDeRama: undefined as undefined | (() => Promise<void>), peticiones: 0,
-    archivos: () => [...arboles.get(commits.get(rama!)!.tree)!.keys()], lee: (p: string) => blobs.get(arboles.get(commits.get(rama!)!.tree)!.get(p)!)!, commits: () => commits.size,
+    CLAVE: 'una clave con eñe' as string | undefined, corta: false, antesDeEscribir: undefined as undefined | (() => Promise<unknown>), peticiones: 0, sql,
+    lee: (t: string) => { try { return sql.prepare(`SELECT * FROM ${t}`).all() as any[] } catch { return [] } }, rev: () => (g.lee('estado')[0]?.rev ?? 0) as number,
     fetch: async (url: string, o: any = {}) => {
       g.peticiones++
       if (g.corta) throw new TypeError('red')
-      const r = url.replace('https://api.github.com/repos/yo/datos', ''), b = o.body && JSON.parse(o.body), m = o.method ?? 'GET'
-      const ok = (d: any, s = 200) => new Response(typeof d === 'string' ? d : JSON.stringify(d), { status: s }), no = (s: number) => new Response('{}', { status: s })
-      if (o.headers.Authorization !== 'Bearer bien') return no(401)
-      if (r === '') return ok({ private: g.privado, permissions: { push: true } })
-      if (r === '/git/ref/heads/main') return rama ? ok({ object: { sha: rama } }) : no(409)
-      if (r.startsWith('/contents/')) { const s = id('b'), t = id('t'), c = id('c'); blobs.set(s, atob(b.content)); arboles.set(t, new Map([['LEEME.md', s]])); commits.set(c, { tree: t, parents: [] }); rama = c; return ok({}, 201) }
-      if (r.startsWith('/git/commits/')) return ok({ tree: { sha: commits.get(r.slice(13))!.tree } })
-      if (r.startsWith('/git/trees/')) return ok({ tree: [...arboles.get(r.slice(11).split('?')[0])!].map(([path, sha]) => ({ path, sha, type: 'blob' })) })
-      if (r.startsWith('/git/blobs/')) return ok(blobs.get(r.slice(11))!)
-      if (r === '/git/trees' && m === 'POST') { const t = id('t'), a = new Map(arboles.get(b.base_tree)); for (const x of b.tree) { const s = id('b'); blobs.set(s, x.content); a.set(x.path, s) } arboles.set(t, a); return ok({ sha: t }, 201) }
-      if (r === '/git/commits' && m === 'POST') { const c = id('c'); commits.set(c, { tree: b.tree, parents: b.parents }); return ok({ sha: c }, 201) }
-      if (r === '/git/refs/heads/main' && m === 'PATCH') { const f = g.antesDeRama; g.antesDeRama = undefined; await f?.(); if (commits.get(b.sha)!.parents[0] !== rama) return no(422); rama = b.sha; return ok({}) }
-      return no(404)
+      if (url.endsWith('/cambios')) { const f = g.antesDeEscribir; g.antesDeEscribir = undefined; await f?.() }
+      return worker.fetch(new Request(url, o), { DB, CLAVE: g.CLAVE })
     },
   }
   return g
 }
 
-const C = { repo: 'yo/datos', token: 'bien' }, T = [db.obras, db.tomos, db.sitios, db.aparato] as any[]
+const C = { url: 'https://api.prueba', clave: 'una clave con eñe' }, T = [db.obras, db.tomos, db.sitios, db.aparato] as any[]
 type Foto = any[][]
 /** Dos aparatos sobre la misma base de datos de prueba: se guarda uno y se saca el otro. */
-let movil: Foto, pc: Foto, g: ReturnType<typeof github>, reloj = 1000
+let movil: Foto, pc: Foto, g: ReturnType<typeof nube>, reloj = 1000
 const saca = () => Promise.all(T.map(t => t.toArray())) as Promise<Foto>
 const pon = (f: Foto) => comoLlega(async () => { for (let i = 0; i < T.length; i++) { await T[i].clear(); await T[i].bulkAdd(f[i]) } })
 const enMovil = async <X>(f: () => Promise<X>) => { await pon(movil); try { return await f() } finally { movil = await saca() } }
@@ -46,15 +38,15 @@ const obra = (id: string, x = {}) => ({ id, titulo: id, tipo: 'serie' as const, 
 const mios = async () => (await db.tomos.toArray()).filter(t => t.loTengo).map(t => t.id).sort()
 
 beforeEach(() => {
-  g = github(); vi.stubGlobal('fetch', g.fetch); movil = [[], [], [], []]; pc = [[], [], [], []]
+  g = nube(); vi.stubGlobal('fetch', g.fetch); movil = [[], [], [], []]; pc = [[], [], [], []]
   vi.spyOn(Date, 'now').mockImplementation(() => ++reloj)
 })
 
 describe('sincronizar', () => {
   it('lo del móvil llega al ordenador, con portada y caja', async () => {
-    await enMovil(async () => { await db.obras.add(obra('a', { portada: 'data:foto' })); await db.sitios.add({ id: 's', nombre: 'Caja 1', tipo: 'carton', donde: '', creado: 1 }); await cambiaTomos('a', [1, 2], { loTengo: true, sitioId: 's' }); await sincroniza(C) })
-    expect(g.lee('coleccion.json')).not.toContain('data:foto')
-    await enPc(async () => { expect(await sincroniza(C)).toEqual({ cambioAqui: true, cambioFuera: false }); expect((await db.obras.get('a'))!.portada).toBe('data:foto'); expect((await db.tomos.get('a:2'))!.sitioId).toBe('s') })
+    await enMovil(async () => { await db.obras.add(obra('a', { portada: 'data:image/webp;base64,foto' })); await db.sitios.add({ id: 's', nombre: 'Caja 1', tipo: 'carton', donde: '', creado: 1 }); await cambiaTomos('a', [1, 2], { loTengo: true, sitioId: 's' }); await sincroniza(C) })
+    expect(JSON.stringify(g.lee('obras'))).not.toContain('data:'); expect(g.lee('portadas')).toHaveLength(1); expect(g.lee('tomos')[0]).toMatchObject({ obra_id: 'a', lo_tengo: 1, sitio_id: 's' })
+    await enPc(async () => { expect(await sincroniza(C)).toEqual({ cambioAqui: true, cambioFuera: false }); expect((await db.obras.get('a'))!.portada).toBe('data:image/webp;base64,foto'); expect((await db.tomos.get('a:2'))!.sitioId).toBe('s') })
   })
   const dosIguales = async () => { await enMovil(async () => { await db.obras.add(obra('a')); await db.sitios.add({ id: 's', nombre: 'Caja 1', tipo: 'carton', donde: '', creado: 1 }); await cambiaTomos('a', [1], { loTengo: true, sitioId: 's' }); await sincroniza(C) }); await enPc(() => sincroniza(C)) }
 
@@ -86,7 +78,7 @@ describe('sincronizar', () => {
     await enPc(() => cambiaTomos('a', [5], { loTengo: true }))
     await enMovil(async () => {
       await cambiaTomos('a', [4], { loTengo: true })
-      g.antesDeRama = async () => { const yo = await saca(); await enPc(() => sincroniza(C)); await pon(yo) }
+      g.antesDeEscribir = async () => { const yo = await saca(); await enPc(() => sincroniza(C)); await pon(yo) }
       await sincroniza(C); expect(await mios()).toEqual(['a:1', 'a:4', 'a:5'])
     })
     await enPc(async () => { await sincroniza(C); expect(await mios()).toEqual(['a:1', 'a:4', 'a:5']) })
@@ -94,20 +86,20 @@ describe('sincronizar', () => {
   it('lo que se toca mientras sincroniza no se pisa y sale en la siguiente', async () => {
     await dosIguales()
     await enMovil(async () => {
-      await cambiaTomos('a', [2], { loTengo: true }); g.antesDeRama = () => cambiaTomos('a', [2], { comentario: 'a medias' })
+      await cambiaTomos('a', [2], { loTengo: true }); g.antesDeEscribir = () => cambiaTomos('a', [2], { comentario: 'a medias' })
       await sincroniza(C); expect((await db.tomos.get('a:2'))!.comentario).toBe('a medias'); expect((await sincroniza(C)).cambioFuera).toBe(true)
     })
   })
   it('sin cambios solo pregunta una vez y no escribe', async () => {
-    await dosIguales(); const n = g.commits(); g.peticiones = 0
-    await enPc(() => sincroniza(C)); expect(g.peticiones).toBe(1); expect(g.commits()).toBe(n)
+    await dosIguales(); const n = g.rev(); g.peticiones = 0
+    await enPc(() => sincroniza(C)); expect(g.peticiones).toBe(1); expect(g.rev()).toBe(n)
   })
   it('juntar dos colecciones ya empezadas no borra ninguna', async () => {
     await enMovil(async () => { await db.obras.add(obra('a')); await sincroniza(C) })
     await enPc(async () => { await db.obras.add(obra('b')); await sincroniza(C); expect(await db.obras.count()).toBe(2) })
   })
   it('la colección de ejemplo no se sube ni se borra', async () => {
-    await enMovil(async () => { await db.obras.add(obra('ej', { ejemplo: true })); await cambiaTomos('ej', [1], { loTengo: true }); await sincroniza(C); expect(g.lee('coleccion.json')).not.toContain('ej'); expect(await db.obras.count()).toBe(1); expect(await db.tomos.count()).toBe(1) })
+    await enMovil(async () => { await db.obras.add(obra('ej', { ejemplo: true })); await cambiaTomos('ej', [1], { loTengo: true }); await sincroniza(C); expect(g.lee('obras')).toEqual([]); expect(await db.obras.count()).toBe(1); expect(await db.tomos.count()).toBe(1) })
   })
   it('recuperar una copia vacía el otro lado de lo que ya no está', async () => {
     await dosIguales()
@@ -118,9 +110,31 @@ describe('sincronizar', () => {
     await dosIguales(); g.corta = true
     await enPc(async () => { await expect(sincroniza(C)).rejects.toMatchObject({ pasajero: true }); expect(await mios()).toEqual(['a:1']) })
   })
-  it('rechaza un repositorio público y una llave mala', async () => {
-    g.privado = false; await expect(comprueba(C)).rejects.toThrow('público'); g.privado = true; await comprueba(C)
-    await expect(comprueba({ ...C, token: 'mal' })).rejects.toThrow('llave')
+  it('una base de datos nueva se llena; no vacía el aparato', async () => {
+    await dosIguales(); g = nube(); vi.stubGlobal('fetch', g.fetch)
+    await enPc(async () => { await sincroniza(C); expect(await mios()).toEqual(['a:1']) }); expect(g.lee('tomos')).toHaveLength(1)
+  })
+  it('quien va atrasado no puede escribir y no entra nada suyo', async () => {
+    await dosIguales(); const n = g.rev(), h = { Authorization: `Bearer ${encodeURIComponent(C.clave)}` }
+    const r = await g.fetch(C.url + '/api/cambios', { method: 'POST', headers: h, body: JSON.stringify({ rev: n - 1, poner: { obras: [{ id: 'mal' }], tomos: [], sitios: [] }, quitar: { obras: ['a'], tomos: [], sitios: [] } }) })
+    expect(r.status).toBe(409); expect(g.rev()).toBe(n); expect(g.lee('obras').map(o => o.id)).toEqual(['a'])
+    expect((await g.fetch(C.url + '/api/cambios', { method: 'POST', headers: h, body: '{"rev":1}' })).status).toBe(400)
+  })
+  it('las portadas que ya no usa nadie se borran', async () => {
+    await enMovil(async () => { await db.obras.add(obra('a', { portada: 'data:image/webp;base64,una' })); await sincroniza(C); g.sql.exec('UPDATE portadas SET creado = -90000000'); await db.obras.update('a', { portada: 'data:image/webp;base64,dos' }); await sincroniza(C) })
+    expect(g.lee('portadas').map(p => p.imagen)).toEqual(['data:image/webp;base64,dos'])
+  })
+  it('aguanta una colección grande', async () => {
+    await enMovil(async () => { await db.obras.add(obra('a')); await cambiaTomos('a', Array.from({ length: 2500 }, (_, i) => i + 1), { loTengo: true }); await sincroniza(C) }); expect(g.lee('tomos')).toHaveLength(2500)
+  })
+  it('sin la contraseña no se ve nada, ni si nadie la ha puesto', async () => {
+    await comprueba(C); await expect(comprueba({ ...C, clave: 'otra' })).rejects.toThrow('contraseña no es esa')
+    for (const r of ['estado', 'coleccion', 'portadas/' + '0'.repeat(32)]) expect((await g.fetch(`${C.url}/api/${r}`)).status).toBe(401)
+    for (const x of [undefined, '', 'corta']) { g.CLAVE = x; await expect(comprueba({ ...C, clave: x ?? '' })).rejects.toThrow('Cloudflare') }
+  })
+  it('la dirección vale escrita de cualquier manera', () => {
+    for (const x of ['mis-comics.yo.workers.dev', ' https://mis-comics.yo.workers.dev/#/ajustes ', 'http://mis-comics.yo.workers.dev/']) expect(direccion(x)).toBe('https://mis-comics.yo.workers.dev')
+    expect(() => direccion('')).toThrow('dirección')
   })
 })
 
