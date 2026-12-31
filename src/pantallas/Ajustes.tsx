@@ -6,6 +6,7 @@ import { copia, lee, recupera } from '../lib/copia'
 import { cargaEjemplo, quitaEjemplo } from '../lib/ejemplo'
 import { DEMO, type Datos } from '../lib/tipos'
 import { Cabeza } from '../piezas/base'
+import { Sincronizar } from './Sincronizar'
 
 export function Ajustes({ d }: { d: Datos }) {
   const [msg, pon] = useState(''), [nueva, ponNueva] = useState<Datos>()
@@ -25,12 +26,12 @@ export function Ajustes({ d }: { d: Datos }) {
     <main>
       <Cabeza titulo="Ajustes" vuelve="" />
       <div className="ancho">
-        {DEMO ? <section className="tramo"><h2>Versión de prueba</h2><p>Trastea sin miedo. No apuntes aquí tu colección de verdad: desde esta versión no se puede sacar una copia.</p></section> : <section className="tramo"><h2>Copia de seguridad</h2><p>Por ahora tu colección vive solo en este aparato. Guarda una copia de vez en cuando: sirve también para pasarla del móvil al ordenador.</p>
+        {DEMO ? <section className="tramo"><h2>Versión de prueba</h2><p>Trastea sin miedo. No apuntes aquí tu colección de verdad: desde esta versión no se puede sacar una copia.</p></section> : <><Sincronizar /><section className="tramo"><h2>Copia de seguridad</h2><p>Guarda una de vez en cuando fuera del móvil, por si acaso. Recuperarla sustituye lo que haya, también en el otro aparato si están conectados.</p>
           <div className="botones"><button className="boton" onClick={guarda}>Guardar copia</button>
             <label className="borde foto">Recuperar copia<input type="file" accept="application/json,.json" onChange={async e => { const a = e.target.files?.[0]; e.target.value = ''; if (!a) return; try { ponNueva(lee(await a.text())); pon('') } catch (x) { pon((x as Error).message) } }} /></label></div>
           {nueva && <div className="confirma"><p>La copia tiene {nueva.obras.length} títulos y {nueva.sitios.length} sitios. Sustituirá todo lo que hay ahora.</p><div className="botones"><button className="boton" onClick={async () => { await recupera(nueva); ponNueva(undefined); pon('Copia recuperada.') }}>Sustituir</button><button className="borde" onClick={() => ponNueva(undefined)}>Dejarlo como está</button></div></div>}
           {msg && <p className="nota2" role="status">{msg}</p>}
-        </section>}
+        </section></>}
         <section className="tramo"><h2>Colección de ejemplo</h2><p>Cómics inventados para ver cómo funciona todo. Quitarla no toca los tuyos.</p>
           <button className="borde" onClick={hayEjemplo ? quitaEjemplo : cargaEjemplo}>{hayEjemplo ? 'Quitar el ejemplo' : 'Poner el ejemplo'}</button></section>
       </div>

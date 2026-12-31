@@ -19,7 +19,9 @@ Es una APK de pruebas: está firmada con una clave pública que va en este repos
 
 ## Datos
 
-Todo se guarda en el propio aparato. En Ajustes se puede sacar una copia y recuperarla en otro. Ninguna copia debe subirse a este repositorio, que es público.
+Todo se guarda en el propio aparato y funciona sin conexión. Desde Ajustes se pueden conectar el móvil y el ordenador: los datos pasan por un repositorio **privado** de quien la usa, con una llave que solo abre ese repositorio. La app se niega a usar uno público.
+
+Ninguna copia debe subirse a este repositorio.
 
 ## Desarrollo
 
@@ -30,4 +32,4 @@ npm test           # reglas: qué falta, preguntas, pedidos, copias
 npm run android    # compila y pasa la app al proyecto de Android
 ```
 
-Cada cambio en `main` fabrica una APK nueva con GitHub Actions.
+Cada cambio en `main` fabrica una APK nueva con GitHub Actions y, si Pages está encendido, publica la versión de ordenador. Hace falta Node 24 para la parte de Android.

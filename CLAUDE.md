@@ -9,7 +9,7 @@ App personal y en español para llevar una colección de cómics. React + Vite +
 - El id de un tomo es `obraId:numero`; así no hay repetidos.
 - Las reglas viven en `src/lib` y llevan pruebas. Las pantallas no deciden nada.
 - Los datos guardados mandan: un cambio de esquema en `src/lib/db.ts` lleva una versión nueva de Dexie que conserve lo que haya.
-- Funciona sin conexión. Internet solo para buscar un ISBN.
+- Funciona sin conexión. Internet solo para buscar un ISBN y sincronizar.
 - La tienda de Panini bloquea las consultas automáticas. No saltárselo: los precios los pone el usuario y se enlaza a su buscador.
 
 ## Diseño
@@ -19,12 +19,19 @@ App personal y en español para llevar una colección de cómics. React + Vite +
 - Tomo es una caja de cartón. Habla corto y claro, y si no sabe algo lo dice.
 
 ## Comandos
-`npm run dev`, `npm test`, `npm run build`, `npm run android`. Recorrido completo: `npm run build && npx vite preview` y `python3 pruebas.py` (necesita Playwright).
+Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm run android`. Recorrido completo: `npm run build && npx vite preview` y `python3 pruebas.py`; sincronización con dos navegadores, `python3 pruebas_sinc.py` (necesitan Playwright).
+
+## Sincronización
+- `src/lib/sinc.ts` usa la API de Git de GitHub sobre un repositorio privado del usuario: `coleccion.json` y una imagen por archivo en `portadas/`. Sin servidor.
+- `src/lib/mezcla.ts` junta a tres bandas (aquí, fuera y la última vez que coincidieron). Gana lo más reciente; entre borrar y cambiar, gana cambiar.
+- `mod` lo ponen los ganchos de `db.ts`. No escribirlo a mano.
+- `src/lib/enchufe.ts` decide cuándo: al abrir, al volver, 3 s después de un cambio y cada minuto.
+- La llave vive en la tabla `aparato`, que no se copia ni se sincroniza. No imprimirla nunca.
+- La colección de ejemplo no se sube.
 
 ## Hecho
-Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias y APK por GitHub Actions.
+Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización y APK por GitHub Actions.
 
 ## Por hacer
-1. Sincronizar móvil y ordenador con un Worker de Cloudflare y D1 (gratis): token en `wrangler secret`, cambios por `rev`, gana el más reciente, portadas de menos de 300 KB. Preguntar antes de desplegar.
-2. Firma definitiva fuera del repositorio. Avisar antes: cambiar de firma obliga a desinstalar, así que primero hay que guardar una copia.
-3. Varias portadas a la vez y elegir el encuadre del dibujo de los lomos.
+1. Firma definitiva fuera del repositorio. Avisar antes: cambiar de firma obliga a desinstalar, así que primero hay que guardar una copia.
+2. Varias portadas a la vez y elegir el encuadre del dibujo de los lomos.

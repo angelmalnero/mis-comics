@@ -8,6 +8,7 @@ import { Capacitor } from '@capacitor/core'
 import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { db, useDatos } from './lib/db'
+import { arranca, useSinc } from './lib/enchufe'
 import { cargaEjemplo } from './lib/ejemplo'
 import { DEMO } from './lib/tipos'
 import { useRuta } from './piezas/base'
@@ -30,9 +31,11 @@ const SECCION: Record<string, string> = { obra: '', ajustes: '', sitio: 'almacen
 
 function App() {
   const [r = '', id = '', n] = useRuta(), d = useDatos()
+  const s = useSinc()
   if (!d) return <main />
   const aqui = SECCION[r] ?? r
   return <>
+    {s.fase === 'mal' && r !== 'ajustes' && <a className="problema" href="#/ajustes">El móvil y el ordenador no se están sincronizando. Ver por qué</a>}
     {r === 'almacen' ? <Almacen d={d} /> : r === 'sitio' ? <UnSitio d={d} id={id} /> : r === 'obra' ? <Ficha d={d} id={id} n={+n! || undefined} /> : r === 'anadir' ? <Anadir d={d} />
       : r === 'faltan' ? <Faltan d={d} /> : r === 'pedido' ? <Pedido d={d} /> : r === 'tomo' ? <Charla d={d} /> : r === 'ajustes' ? <Ajustes d={d} /> : <Coleccion d={d} />}
     <nav className="menu" aria-label="Secciones">{MENU.map(([k, t, p]) => <a key={k} href={`#/${k}`} className={k === 'anadir' ? 'mas' : ''} aria-current={aqui === k ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg>{t}</a>)}</nav>
@@ -46,5 +49,6 @@ class Red extends Component<{ children: ReactNode }, { mal?: Error }> {
 }
 
 if (Capacitor.isNativePlatform()) Movil.addListener('backButton', () => (/^#?\/?$/.test(location.hash) ? Movil.exitApp() : history.back()))
+arranca()
 if (DEMO) db.obras.count().then(n => { if (!n) cargaEjemplo() })
 createRoot(document.getElementById('app')!).render(<StrictMode><Red><App /></Red></StrictMode>)
