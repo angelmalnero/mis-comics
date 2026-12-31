@@ -30,11 +30,21 @@ android {
             keyAlias = 'androiddebugkey'
             keyPassword = 'android'
         }
+        // Firma DEFINITIVA. El archivo y la contraseña llegan de los secretos de GitHub, nunca del repositorio.
+        if (System.getenv('FIRMA_ARCHIVO')) {
+            definitiva {
+                storeFile = file(System.getenv('FIRMA_ARCHIVO'))
+                storePassword = System.getenv('FIRMA_CLAVE')
+                keyAlias = 'mis-comics'
+                keyPassword = System.getenv('FIRMA_CLAVE')
+            }
+        }
     }
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig = signingConfigs.findByName('definitiva') ?: signingConfigs.debug
+            // Sin encoger: Capacitor busca los plugins por su nombre y casi todo el peso es la web, que R8 no toca.
+            minifyEnabled = false
         }
     }
 }

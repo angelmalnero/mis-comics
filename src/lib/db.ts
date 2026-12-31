@@ -46,6 +46,10 @@ export async function cambiaTomos(obraId: string, numeros: number[], cambio: Par
   })
 }
 
+/** Varias portadas de una vez: o entran todas o ninguna. */
+export const ponPortadas = (obraId: string, portadas: Map<number, string>) =>
+  db.transaction('rw', db.obras, db.tomos, async () => { for (const [n, portada] of portadas) await cambiaTomos(obraId, [n], { portada }) })
+
 export const borraObra = (id: string) =>
   db.transaction('rw', db.obras, db.tomos, async () => {
     await db.tomos.where('obraId').equals(id).delete()

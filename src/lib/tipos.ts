@@ -1,6 +1,9 @@
 /** Versión para enseñar: sin cámara, sin internet y sin archivos */
 export const DEMO = !!import.meta.env.VITE_DEMO
 
+/** Qué parte de la imagen se ve en los lomos. Lo explica `encuadre.ts`. */
+export type Encuadre = { x: number; y: number; zoom: number; /** alto partido por ancho de la imagen */ forma: number }
+
 export type Obra = {
   id: string
   titulo: string
@@ -14,6 +17,8 @@ export type Obra = {
   portada?: string
   /** Imagen apaisada para el dibujo de los lomos. Sin ella se usa la portada. */
   panorama?: string
+  /** Sin él, los lomos se pintan como siempre */
+  encuadre?: Encuadre
   /** Lo que suele costar un tomo, en céntimos */
   precio?: number
   creado: number

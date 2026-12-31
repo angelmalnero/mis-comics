@@ -5,6 +5,8 @@ Mi colección de cómics: qué tengo, qué me falta y en qué caja está.
 <p><img src="docs/coleccion.png" width="230" alt="La estantería con los cómics"> <img src="docs/carrusel.png" width="230" alt="Carrusel de tomos de una serie"> <img src="docs/almacen.png" width="230" alt="Cajas y estanterías"> <img src="docs/tomo.png" width="230" alt="Tomo dice dónde está un cómic"></p>
 
 - **Colección:** series y tomos únicos, con carrusel 3D y un dibujo en los lomos que se completa con la serie.
+- **Portadas:** en la ficha de una serie, «Poner varias portadas» reparte las fotos entre los tomos. Si el archivo se llama «Faro Norte 03.jpg», propone el 3; si no, va por orden. Antes de guardar se puede cambiar.
+- **Dibujo de los lomos:** «Encuadrar el dibujo» deja moverlo y ampliarlo con el dedo, el ratón o el teclado (flechas, más y menos).
 - **Almacén:** estanterías, vitrinas y cajas de cartón. Cada tomo sabe dónde está.
 - **Tomo:** una caja de cartón a la que preguntar «¿dónde está…?», «¿qué me falta?» o «¿qué pido con 30 euros?». Funciona sin conexión y no usa ningún servicio de IA.
 - **Me faltan y pedido del mes:** elige lo mejor que se puede comprar con un presupuesto.
@@ -15,7 +17,39 @@ Los cómics de las capturas son inventados.
 
 Abre [la última versión](../../releases/latest) desde el móvil, descarga el `.apk` y ábrelo. Android pedirá permiso para instalar apps desde el navegador.
 
-Es una APK de pruebas: está firmada con una clave pública que va en este repositorio. Instala solo las que descargues de aquí.
+Instala solo las que descargues de aquí. Las notas de cada versión dicen si lleva la firma definitiva o la de pruebas, que es pública y va en este repositorio.
+
+## Firma definitiva
+
+GitHub Actions firma la APK con un keystore guardado en los secretos del repositorio. Si faltan, usa la firma de pruebas y lo avisa en el registro.
+
+Se prepara una vez, en Windows con PowerShell:
+
+1. Instala Java, que trae `keytool`, y abre una ventana nueva de PowerShell:
+
+   ```powershell
+   winget install EclipseAdoptium.Temurin.21.JDK
+   ```
+
+2. Crea el keystore. Te pedirá una contraseña dos veces; usa solo letras sin acentos y números, y apúntala:
+
+   ```powershell
+   keytool -genkeypair -storetype PKCS12 -keystore "$HOME\mis-comics.keystore" -alias mis-comics -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Mis comics"
+   ```
+
+3. Cópialo al portapapeles en forma de texto:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\mis-comics.keystore")) | Set-Clipboard
+   ```
+
+4. En GitHub, **Settings → Secrets and variables → Actions → New repository secret**, crea dos:
+   - `FIRMA_KEYSTORE`: pega lo que hay en el portapapeles.
+   - `FIRMA_CLAVE`: la contraseña del paso 2.
+
+5. Guarda `mis-comics.keystore` y su contraseña **fuera de GitHub**, en dos sitios. GitHub no deja recuperar un secreto, y sin el keystore no se puede actualizar la app: habría que desinstalarla otra vez.
+
+La primera APK con esta firma no se instala encima de la de pruebas. **Antes de desinstalar la vieja**, abre Ajustes, pulsa **Guardar copia** y comprueba que el archivo está fuera de la app (Drive, correo, ordenador). Luego desinstala, instala la nueva y pulsa **Recuperar copia**. Las siguientes ya se instalan encima.
 
 ## Base de datos
 
@@ -28,7 +62,9 @@ Se prepara una vez:
 3. En el proyecto, **Settings → Variables and Secrets**, añade un secreto (tipo *Secret*) llamado `CLAVE` con tu contraseña, de 12 letras o más. Hasta entonces la API no se abre a nadie.
 4. Abre la dirección `mis-comics.….workers.dev` en el ordenador, entra en Ajustes y pon la contraseña. Ahí mismo aparece la dirección para el móvil.
 
-Después, cada cambio en `main` se publica solo. Ninguna copia ni contraseña debe subirse a este repositorio.
+Después de la primera visita, la versión de ordenador se abre también sin internet. Para instalarla, abre el menú de Chrome o Edge y elige instalar **Mis cómics**.
+
+Cada cambio en `main` se publica solo. Ninguna copia ni contraseña debe subirse a este repositorio.
 
 ## Desarrollo
 
@@ -39,4 +75,4 @@ npm test           # reglas: qué falta, preguntas, pedidos, copias
 npm run android    # compila y pasa la app al proyecto de Android
 ```
 
-Cada cambio en `main` fabrica una APK nueva con GitHub Actions y Cloudflare publica la web y la API. Hace falta Node 24 para la parte de Android.
+Cada pull request comprueba que la APK se fabrica, sin publicarla. Cada cambio en `main` fabrica una APK nueva con GitHub Actions y Cloudflare publica la web y la API. Hace falta Node 24 para la parte de Android.

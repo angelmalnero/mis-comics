@@ -6,3 +6,8 @@ demo
 .DS_Store
 mis-comics-*.json
 .wrangler
+# Claves de firma: solo se sube la de pruebas, que es pública
+*.jks
+*.p12
+*.keystore
+!android/app/pruebas.keystore

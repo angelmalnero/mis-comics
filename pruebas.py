@@ -1,7 +1,48 @@
 """Recorrido completo por la app. Uso: npm run build && npx vite preview, y en otra terminal: python3 pruebas.py"""
-import json, re, sys
+import json, shutil, sys, tempfile, threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 B = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173/'
+
+class Sirve(SimpleHTTPRequestHandler):
+    """La web compilada y una API de pega, en un servidor que se puede apagar de verdad."""
+    def log_message(self, *a): pass
+    def do_GET(self):
+        if not self.path.startswith('/api/'): return super().do_GET()
+        self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(b'{"secreto":1}')
+
+def enciende(carpeta, puerto=0):
+    s = ThreadingHTTPServer(('localhost', puerto), partial(Sirve, directory=carpeta)); threading.Thread(target=s.serve_forever, daemon=True).start(); return s
+
+def sin_conexion(b, err):
+    with tempfile.TemporaryDirectory() as t:
+        web = Path(shutil.copytree('dist', t + '/web')); s = enciende(web); puerto = s.server_port; U = f'http://localhost:{puerto}/'
+        c = b.new_context(viewport={'width': 1280, 'height': 860}); g = c.new_page(); g.on('pageerror', lambda e: err.append(str(e)))
+        lista = lambda: g.wait_for_function("navigator.serviceWorker.controller && navigator.serviceWorker.controller.state === 'activated'")
+        guardado = lambda: g.evaluate("(async () => (await Promise.all((await caches.keys()).map(async n => (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)))).flat())()")
+        apaga = lambda: (s.shutdown(), s.server_close())
+        g.goto(U); lista(); g.click('text=Verla con'); g.wait_for_selector('.rejilla')
+        assert g.evaluate("fetch('/api/estado').then(r => r.json())") == {'secreto': 1}
+        assert '/' in guardado() and not [x for x in guardado() if x.startswith('/api')], guardado()
+        fallos = c.new_cdp_session(g).send('Page.getInstallabilityErrors')['installabilityErrors']; assert [f for f in fallos if f['errorId'] != 'in-incognito'] == [], fallos
+        # Servidor apagado: se abre, con sus letras y dibujos, y la API falla en vez de contestar algo viejo
+        apaga(); g.goto('about:blank'); g.goto(U + '#/obra/ej-faro/1'); expect(g.locator('.etitulo h1')).to_have_text('Faro Norte')
+        g.wait_for_function("['Shrikhand', 'Albert Sans'].every(n => [...document.fonts].some(f => f.family.includes(n) && f.status === 'loaded')) && document.images.length && [...document.images].every(i => i.naturalWidth)")
+        assert g.evaluate("fetch('/api/estado').then(() => 'contesta', () => 'falla')") == 'falla'
+        # Versión nueva: sale a la primera, y sin conexión ya es la nueva
+        i, sw = web / 'index.html', web / 'sw.js'; i.write_text(i.read_text().replace('<title>Mis cómics', '<title>Versión 2')); viejo = sw.read_text(); v = viejo.split('mis-comics-`+"')[1].split('"')[0]; sw.write_text(viejo.replace(v, 'nueva'))
+        s = enciende(web, puerto); g.goto('about:blank'); g.goto(U); expect(g).to_have_title('Versión 2')
+        # El navegador busca la versión nueva por su cuenta, un momento después de abrir
+        for _ in range(60):
+            if g.evaluate("(async () => { const r = await navigator.serviceWorker.getRegistration(); return (await caches.keys()).includes('mis-comics-nueva') && !r.installing && !r.waiting && r.active.state === 'activated' })()"): break
+            g.wait_for_timeout(250)
+        else: raise AssertionError('la versión nueva no se ha guardado')
+        s.shutdown(); s.server_close(); g.goto('about:blank'); g.goto(U); expect(g).to_have_title('Versión 2'); expect(g.locator('.puesto').first).to_be_visible()
+        c.close()
+    print('web sin conexión y versión nueva: bien')
+
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, accept_downloads=True); g = c.new_page(); err = []
     g.on('pageerror', lambda e: err.append(str(e)))
@@ -37,16 +78,46 @@ with sync_playwright() as p:
     assert 'te falta el 6' in q('que me falta de absolute martian manhunter'); assert '3,13' in q('con 20 euros que compro'); print('preguntas a Tomo: bien')
     # Me faltan y deshacer
     g.goto(B + '#/faltan'); g.click('.numeros button'); expect(g.locator('h1')).to_have_text('No te falta ninguno'); g.click('.numeros button'); expect(g.locator('h1')).to_have_text('Te falta 1'); print('tachar y deshacer: bien')
+    # Varias portadas: por nombre, por orden, cambiar a mano y avisar de la que se sustituye
+    foto = lambda nombre, de: {'name': nombre, 'mimeType': 'image/webp', 'buffer': open(f'src/ejemplo/{de}.webp', 'rb').read()}
+    varias = lambda *l: (g.set_input_files('.bajolomos input[type=file]', files=list(l)), expect(g.locator('.reparto li')).to_have_count(len(l)))
+    elegidos = lambda: g.locator('.reparto select').evaluate_all('l => l.map(x => x.value)')
+    portadas = lambda: g.evaluate("new Promise(ok => { const r = indexedDB.open('mis-comics'); r.onsuccess = () => { const q = r.result.transaction('tomos').objectStore('tomos').getAll(); q.onsuccess = () => { r.result.close(); ok(Object.fromEntries(q.result.filter(t => t.portada).map(t => [t.numero, t.portada]))) } } })")
+    g.goto(B); g.click('.puesto'); varias(foto('IMG_0012.webp', 'faro-1'), foto('Martian Manhunter 03.webp', 'faro-3'), foto('IMG_0013.webp', 'faro-2'))
+    assert elegidos() == ['1', '3', '2'], elegidos()
+    g.locator('.reparto select').first.select_option('2'); assert elegidos() == ['2', '3', '1'], elegidos(); g.locator('.reparto select').nth(1).select_option('')
+    assert portadas() == {}, 'no se guarda nada antes de tiempo'
+    g.click('text=Guardar 2 portadas'); expect(g.locator('dialog')).to_have_count(0); antes = portadas(); assert list(antes) == ['1', '2'] and all(x.startswith('data:image/') for x in antes.values())
+    varias(foto('tomo 2.webp', 'faro-5'), foto('otra.webp', 'faro-6')); assert elegidos() == ['2', '3']; expect(g.locator('dialog .nota2')).to_have_text('Vas a cambiar la portada del tomo 2. La de ahora se pierde.')
+    g.click('dialog >> text=Cerrar'); assert portadas() == antes, 'cerrar no guarda'
+    g.set_input_files('.bajolomos input[type=file]', files=[{'name': 'rota.jpg', 'mimeType': 'image/jpeg', 'buffer': b'no'}, foto('tomo 2.webp', 'faro-5')]); expect(g.locator('dialog [role=alert]')).to_contain_text('rota.jpg'); g.click('text=Guardar 1 portada'); expect(g.locator('dialog')).to_have_count(0)
+    ahora = portadas(); assert list(ahora) == ['1', '2'] and ahora['1'] == antes['1'] and ahora['2'] != antes['2']; print('varias portadas: bien')
     # Sacar de la caja, copia, vaciar, recuperar
     g.goto(B + '#/almacen'); g.click('.sitio'); g.click('text=Sacar'); expect(g.locator('text=Está vacío')).to_be_visible(); g.click('text=Meter cómics'); g.click('dialog >> text=Todos'); g.click('dialog >> text=Cerrar'); expect(g.locator('.contenido li')).to_have_count(1)
     g.goto(B + '#/ajustes')
     with g.expect_download() as dl: g.click('text=Guardar copia')
-    f = dl.value.path(); datos = json.load(open(f)); assert len(datos['tomos']) >= 5 and len(datos['sitios']) == 1
+    f = dl.value.path(); datos = json.load(open(f)); assert len(datos['tomos']) >= 5 and len([t for t in datos['tomos'] if t.get('portada')]) == 2 and len(datos['sitios']) == 1
     g.evaluate("indexedDB.deleteDatabase('mis-comics')"); g.reload(); g.goto(B + '#/ajustes')
     g.set_input_files('input[type=file]', files=[{'name': 'c.json', 'mimeType': 'application/json', 'buffer': open(f, 'rb').read()}]); g.click('text="Sustituir"'); expect(g.locator('text=Copia recuperada')).to_be_visible()
     g.goto(B); expect(g.locator('.puesto')).to_have_count(1); print('copia, vaciar y recuperar: bien')
+    # Encuadre de los lomos: ratón, rueda, dos dedos y teclado, en directo
+    g.goto(B + '#/ajustes'); g.click('text=Poner el ejemplo'); expect(g.locator('text=Quitar el ejemplo')).to_be_visible(); g.goto(B + '#/obra/ej-noche/1'); g.wait_for_timeout(500)
+    como = lambda: g.locator('.lomito').first.evaluate("e => { const s = getComputedStyle(e); return s.backgroundSize + ' / ' + s.backgroundPosition }"); medida = lambda: float(como().split('px')[0]); de_serie = como()
+    def distinto(f): a = como(); f(); g.wait_for_timeout(80); assert como() != a, a
+    g.click('text=Encuadrar el dibujo'); expect(g.locator('.encuadrar')).to_be_focused(); expect(g.locator('.lomito')).to_have_count(9); assert como() == de_serie, 'abrir no cambia nada'
+    g.locator('.encuadrar').scroll_into_view_if_needed(); k = g.locator('.encuadrar').bounding_box(); cx, cy = k['x'] + k['width'] / 2, k['y'] + k['height'] / 2
+    def raton(): g.mouse.move(cx, cy); g.mouse.down(); g.mouse.move(cx, cy + 40, steps=4); g.mouse.up()
+    distinto(raton); distinto(lambda: g.keyboard.press('ArrowUp')); m = medida(); g.keyboard.press('+'); assert medida() > m; g.keyboard.press('-'); assert abs(medida() - m) < 1
+    cdp = c.new_cdp_session(g); dedos = lambda tipo, d=None: cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [] if d is None else [{'x': cx - d, 'y': cy, 'id': 0}, {'x': cx + d, 'y': cy, 'id': 1}]})
+    m = medida(); dedos('touchStart', 30); [dedos('touchMove', d) for d in (36, 44, 52, 60)]; dedos('touchEnd'); g.wait_for_timeout(80); assert 1.8 < medida() / m < 2.2, (m, medida())
+    g.click('text="Cancelar"'); assert como() == de_serie, 'cancelar no guarda'
+    g.click('text=Encuadrar el dibujo'); g.click('text="Ampliar"'); g.click('text="Ampliar"'); g.locator('.encuadrar').focus(); g.keyboard.press('ArrowRight'); nuevo = como(); g.click('text=Guardar encuadre'); expect(g.locator('.encuadrar')).to_have_count(0); g.reload(); g.wait_for_selector('.lomito'); assert como() == nuevo, (nuevo, como())
+    g.click('text=Encuadrar el dibujo'); g.click('text=Como al principio'); assert como() == de_serie; g.click('text=Guardar encuadre'); expect(g.locator('.encuadrar')).to_have_count(0); g.reload(); g.wait_for_selector('.lomito'); assert como() == de_serie
+    pc = b.new_page(viewport={'width': 1280, 'height': 860}); pc.on('pageerror', lambda e: err.append(str(e))); pc.goto(B); pc.click('text=Verla con'); pc.wait_for_selector('.rejilla'); pc.goto(B + '#/obra/ej-noche/1'); pc.click('text=Encuadrar el dibujo'); pc.wait_for_timeout(300); pc.locator('.encuadrar').scroll_into_view_if_needed()
+    ancho = lambda: float(pc.locator('.lomito').first.evaluate('e => getComputedStyle(e).backgroundSize').split('px')[0])
+    pc.locator('.encuadrar').hover(); y = pc.evaluate('scrollY'); pc.mouse.wheel(0, -100); pc.wait_for_timeout(150); assert ancho() > 1200 and pc.evaluate('scrollY') == y; pc.close(); print('encuadrar los lomos: bien')
     # Ventana baja: las portadas no se cortan al desplazar
-    g.goto(B + '#/ajustes'); g.click('text=Poner el ejemplo'); expect(g.locator('text=Quitar el ejemplo')).to_be_visible()
     w = b.new_page(viewport={'width': 1200, 'height': 600}); w.goto(B); w.click('text=Verla con'); w.wait_for_selector('.rejilla'); w.goto(B + '#/obra/ej-faro/6'); w.wait_for_timeout(900); w.mouse.wheel(0, 300); w.wait_for_timeout(500); w.screenshot(path='/tmp/baja.png')
+    sin_conexion(b, err)
     assert not err, err
     print('TODO BIEN'); b.close()

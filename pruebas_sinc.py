@@ -30,17 +30,25 @@ with sync_playwright() as pw:
     movil.get_by_placeholder('No lo sé').fill('6')
     movil.locator('label:has-text("¿Dónde lo guardas?") select').select_option('+'); movil.locator('dialog input[placeholder^="Trastero"]').fill('trastero'); movil.locator('dialog').get_by_text('Crear', exact=True).click()
     expect(movil.locator('dialog')).to_have_count(0); movil.get_by_text('Guardar en mi colección').click(); expect(movil.locator('.etitulo h1')).to_have_text('Absolute Martian Manhunter')
-    movil.wait_for_timeout(4500)
+    movil.set_input_files('.bajolomos input[type=file]', files=[{'name': f'{n}.webp', 'mimeType': 'image/webp', 'buffer': open(f'src/ejemplo/faro-{n}.webp', 'rb').read()} for n in (1, 2)]); movil.get_by_text('Guardar 2 portadas').click(); expect(movil.locator('dialog')).to_have_count(0)
+    # Portada de la serie y encuadre de los lomos
+    movil.get_by_role('button', name='Editar').click(); movil.set_input_files('dialog input[type=file]', 'src/ejemplo/noche.webp'); expect(movil.locator('dialog .previa')).to_be_visible(); movil.locator('dialog').get_by_text('Guardar', exact=True).click(); expect(movil.locator('dialog')).to_have_count(0)
+    movil.get_by_text('Encuadrar el dibujo').click(); movil.get_by_text('Ampliar', exact=True).click(); movil.get_by_text('Ampliar', exact=True).click(); movil.get_by_text('Guardar encuadre').click()
+    ampliado = lambda p: p.locator('.lomito').first.evaluate("e => parseFloat(getComputedStyle(e).backgroundSize) / e.closest('.filalomos').clientWidth")
+    movil.wait_for_timeout(4500); assert abs(ampliado(movil) - 1.5625) < .01, ampliado(movil)
     ficha = movil.url.split('#')[1]
     pc.get_by_role('button', name='Sincronizar ahora').click(); pc.wait_for_timeout(800)
     pc.goto(URL + '#' + ficha); expect(pc.locator('.etitulo h1')).to_have_text('Absolute Martian Manhunter'); expect(pc.locator('.lista li').first).to_contain_text('Caja 1'); expect(pc.locator('.tramo .sep h2').first).to_have_text('3 de 6')
-    print('del móvil al ordenador: bien')
+    expect(pc.locator('.carrusel img.portada')).to_have_count(2); assert abs(ampliado(pc) - 1.5625) < .01, ampliado(pc)
+    print('del móvil al ordenador, con sus portadas y su encuadre: bien')
     # Un cambio en el ordenador sube solo a los 3 s y llega al móvil en su siguiente vuelta (cada minuto)
     pc.goto(URL + '#/faltan'); pc.locator('.numeros button').first.click(); pc.wait_for_timeout(4500)
     expect(movil.locator('.tramo .sep h2').first).to_have_text('4 de 6', timeout=70_000); print('del ordenador al móvil, solo: bien')
     movil.reload(); movil.goto(URL + '#/ajustes'); expect(movil.get_by_text('Todo sincronizado')).to_be_visible(); print('al recargar sigue dentro: bien')
     # Sin conexión se puede apuntar, y al volver se junta
     movil.context.set_offline(True); movil.evaluate("location.hash = '#/faltan'"); movil.locator('.numeros button:not([aria-pressed=true])').first.click(); movil.evaluate("h => location.hash = h", ficha); expect(movil.locator('.tramo .sep h2').first).to_have_text('5 de 6'); movil.wait_for_timeout(3500)
+    movil.reload(); expect(movil.locator('.tramo .sep h2').first).to_have_text('5 de 6'); print('abrir sin conexión: bien')
+    guardado = movil.evaluate("(async () => (await Promise.all((await caches.keys()).map(async n => (await (await caches.open(n)).keys()).map(r => r.url)))).flat())()"); assert guardado and not [x for x in guardado if '/api' in x], guardado
     movil.context.set_offline(False); movil.wait_for_timeout(2000)
     pc.goto(URL + '#/ajustes'); pc.get_by_role('button', name='Sincronizar ahora').click(); pc.wait_for_timeout(800); pc.goto(URL + '#' + ficha); expect(pc.locator('.tramo .sep h2').first).to_have_text('5 de 6'); print('apuntar sin conexión: bien')
     # Si la contraseña cambia se avisa en cualquier pantalla
