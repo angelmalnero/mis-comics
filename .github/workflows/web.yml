@@ -1,0 +1,37 @@
+name: Web
+# Publica la versión de ordenador en GitHub Pages. No hace nada hasta que Pages esté encendido en Settings > Pages > Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: web
+  cancel-in-progress: true
+jobs:
+  mira:
+    runs-on: ubuntu-latest
+    outputs: { encendido: "${{ steps.p.outputs.encendido }}" }
+    steps:
+      - id: p
+        run: if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then echo encendido=si; else echo encendido=no; fi >> "$GITHUB_OUTPUT"
+        env: { GH_TOKEN: "${{ github.token }}" }
+  web:
+    needs: mira
+    if: needs.mira.outputs.encendido == 'si'
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: d
+        uses: actions/deploy-pages@v4

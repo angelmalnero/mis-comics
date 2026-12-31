@@ -15,7 +15,8 @@ it('exportar, vaciar e importar deja todo igual', async () => {
   await recupera({ obras: [], tomos: [], sitios: [] })
   expect(await db.obras.count()).toBe(0)
   await recupera(lee(antes))
-  expect(await copia()).toBe(antes)
+  const limpia = (t: string) => t.replace(/,"mod":\d+/g, '')
+  expect(limpia(await copia())).toBe(limpia(antes))
 })
 it('un archivo malo no borra nada', async () => {
   expect(() => lee('{"obras":[]}')).toThrow(); expect(() => lee('hola')).toThrow()

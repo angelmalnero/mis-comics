@@ -19,6 +19,8 @@ export type Obra = {
   creado: number
   tocado: number
   ejemplo?: boolean
+  /** Cuándo se cambió por última vez. Lo pone la base de datos sola. */
+  mod?: number
 }
 
 export type Tomo = {
@@ -35,6 +37,7 @@ export type Tomo = {
   leido?: boolean
   nota?: number
   comentario?: string
+  mod?: number
 }
 
 export const TIPOS_SITIO = {
@@ -46,7 +49,7 @@ export const TIPOS_SITIO = {
 } as const
 export type TipoSitio = keyof typeof TIPOS_SITIO
 
-export type Sitio = { id: string; nombre: string; tipo: TipoSitio; donde: string; creado: number; ejemplo?: boolean }
+export type Sitio = { id: string; nombre: string; tipo: TipoSitio; donde: string; creado: number; ejemplo?: boolean; mod?: number }
 
 export type Datos = { obras: Obra[]; tomos: Tomo[]; sitios: Sitio[] }
 

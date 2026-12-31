@@ -6,8 +6,25 @@ export const db = new Dexie('mis-comics') as Dexie & {
   obras: EntityTable<Obra, 'id'>
   tomos: EntityTable<Tomo, 'id'>
   sitios: EntityTable<Sitio, 'id'>
+  /** Cosas de este aparato: no van en las copias ni se sincronizan */
+  aparato: EntityTable<{ clave: string; valor: any }, 'clave'>
 }
 db.version(1).stores({ obras: 'id, tocado', tomos: 'id, obraId, sitioId, isbn', sitios: 'id, creado' })
+db.version(2).stores({ aparato: 'clave' }).upgrade(async tx => {
+  for (const t of ['obras', 'tomos', 'sitios']) await tx.table(t).toCollection().modify(x => { x.mod ??= x.tocado ?? x.creado ?? Date.now() })
+})
+
+/** Las escrituras que llegan de otro aparato conservan su fecha y no cuentan como cambio de aquí. */
+let deFuera = false
+export async function comoLlega<T>(f: () => Promise<T>) { deFuera = true; try { return await f() } finally { deFuera = false } }
+export const alCambiar = new Set<() => void>()
+const avisa = () => alCambiar.forEach(f => f())
+
+for (const t of [db.obras, db.tomos, db.sitios]) {
+  t.hook('creating', (_, x: any) => { if (!deFuera) { x.mod = Date.now(); avisa() } })
+  t.hook('updating', c => { if (!deFuera && Object.keys(c).length) { avisa(); return { mod: Date.now() } } })
+  t.hook('deleting', () => { if (!deFuera) avisa() })
+}
 
 export const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10))
 
