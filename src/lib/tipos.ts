@@ -1,0 +1,53 @@
+/** Versión para enseñar: sin cámara, sin internet y sin archivos */
+export const DEMO = !!import.meta.env.VITE_DEMO
+
+export type Obra = {
+  id: string
+  titulo: string
+  tipo: 'serie' | 'unico'
+  estado: 'abierta' | 'cerrada'
+  /** null si no se sabe cuántos tomos tiene */
+  total: number | null
+  autores: string
+  editorial: string
+  color: string
+  portada?: string
+  /** Imagen apaisada para el dibujo de los lomos. Sin ella se usa la portada. */
+  panorama?: string
+  /** Lo que suele costar un tomo, en céntimos */
+  precio?: number
+  creado: number
+  tocado: number
+  ejemplo?: boolean
+}
+
+export type Tomo = {
+  /** obraId:numero, para que no pueda haber dos iguales */
+  id: string
+  obraId: string
+  numero: number
+  loTengo: boolean
+  sitioId?: string
+  isbn?: string
+  portada?: string
+  precio?: number
+  comprado?: string
+  leido?: boolean
+  nota?: number
+  comentario?: string
+}
+
+export const TIPOS_SITIO = {
+  madera: 'Estantería de madera',
+  metal: 'Estantería metálica',
+  vitrina: 'Vitrina',
+  carton: 'Caja de cartón',
+  larga: 'Caja larga de grapas',
+} as const
+export type TipoSitio = keyof typeof TIPOS_SITIO
+
+export type Sitio = { id: string; nombre: string; tipo: TipoSitio; donde: string; creado: number; ejemplo?: boolean }
+
+export type Datos = { obras: Obra[]; tomos: Tomo[]; sitios: Sitio[] }
+
+export const idTomo = (obraId: string, numero: number) => `${obraId}:${numero}`

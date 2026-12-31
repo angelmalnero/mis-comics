@@ -1,0 +1,77 @@
+import { useMemo, useState } from 'react'
+import { cargaEjemplo } from '../lib/ejemplo'
+import { cuantos, estadoDe, faltan } from '../lib/faltan'
+import { normaliza, rangos } from '../lib/texto'
+import type { Datos, Obra } from '../lib/tipos'
+import { Libro } from '../piezas/base'
+import { Lomos } from '../piezas/Lomos'
+import { Mascota } from '../piezas/Mascota'
+
+const FILTROS = [['todo', 'Todo'], ['series', 'Series'], ['unicos', 'Tomos únicos'], ['completas', 'Completas']] as const
+let yaEntro = false
+
+export function Coleccion({ d }: { d: Datos }) {
+  const [f, ponF] = useState<(typeof FILTROS)[number][0]>('todo')
+  const [q, ponQ] = useState('')
+  const [entra] = useState(() => { const e = !yaEntro; yaEntro = true; return e })
+  const destacada = useMemo(() => d.obras.find(o => o.tipo === 'serie' && faltan(o, d.tomos).length), [d])
+  const pasa = (o: Obra) =>
+    (f === 'todo' || (f === 'series' && o.tipo === 'serie') || (f === 'unicos' && o.tipo === 'unico') || (f === 'completas' && o.tipo === 'serie' && o.total !== null && !faltan(o, d.tomos).length)) &&
+    normaliza(`${o.titulo} ${o.autores} ${o.editorial}`).includes(normaliza(q))
+  const lista = d.obras.filter(pasa)
+
+  if (!d.obras.length) return <Vacia />
+  return (
+    <main>
+      <header className="cabeza">
+        <div className="ancho">
+          <div className="fila"><h1>Mis cómics</h1><a className="ajustes" href="#/ajustes">Ajustes</a></div>
+          {destacada && (() => {
+            const t = new Map(d.tomos.filter(x => x.obraId === destacada.id).map(x => [x.numero, x])), fal = faltan(destacada, d.tomos)
+            return (
+              <a className="destacada" href={`#/obra/${destacada.id}`}>
+                <div className="dlibro"><Libro obra={destacada} giro={28} grosor={22} /></div>
+                <div className="dtexto"><h2>{destacada.titulo}</h2><p>{estadoDe(destacada, d.tomos).texto.split(',')[0]}.<br />Te {fal.length === 1 ? 'falta el' : 'faltan'} {rangos(fal)}.</p></div>
+                <div className="dlomos"><Lomos obra={destacada} total={cuantos(destacada, d.tomos)} tomos={t} entra={entra} /></div>
+              </a>
+            )
+          })()}
+        </div>
+        <div className="balda" aria-hidden="true" />
+      </header>
+      <div className="ancho">
+        <div className="filtros">
+          {FILTROS.map(([k, t]) => <button key={k} aria-pressed={f === k} onClick={() => ponF(k)}>{t}</button>)}
+          <input type="search" aria-label="Buscar en mi colección" placeholder="Buscar" value={q} onChange={e => ponQ(e.target.value)} />
+        </div>
+      </div>
+      <div className="recorte"><div className="ancho rejilla">
+        {lista.map(o => {
+          const e = estadoDe(o, d.tomos)
+          return (
+            <a key={o.id} className="puesto" href={`#/obra/${o.id}`}>
+              <div className="plibro"><Libro obra={o} grosor={10 + Math.min(18, cuantos(o, d.tomos))} /></div>
+              <div className="balda" aria-hidden="true" />
+              <strong>{o.titulo}</strong><span className={e.pendiente ? 'pendiente' : ''}>{e.texto}</span>
+            </a>
+          )
+        })}
+      </div></div>
+      {!lista.length && <p className="ancho aviso">{q ? 'No tienes ningún cómic con ese nombre.' : 'Aquí todavía no hay nada.'}</p>}
+    </main>
+  )
+}
+
+function Vacia() {
+  const [va, pon] = useState(false)
+  return (
+    <main className="vacia">
+      <Mascota gesto="contento" />
+      <h1>Tu estantería está vacía</h1>
+      <p>Soy Tomo. Apunta tus cómics y dónde los guardas, y yo te digo dónde está cada uno y qué te falta.</p>
+      <a className="boton" href="#/anadir">Añadir mi primer cómic</a>
+      <button className="borde" disabled={va} onClick={async () => { pon(true); try { await cargaEjemplo() } finally { pon(false) } }}>Verla con una colección de ejemplo</button>
+      <a className="enlace" href="#/ajustes">Recuperar una copia</a>
+    </main>
+  )
+}

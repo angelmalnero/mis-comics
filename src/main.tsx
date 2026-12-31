@@ -1,0 +1,50 @@
+import '@fontsource/shrikhand/400.css'
+import '@fontsource/albert-sans/400.css'
+import '@fontsource/albert-sans/600.css'
+import '@fontsource/albert-sans/800.css'
+import './estilo.css'
+import { App as Movil } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
+import { Component, StrictMode, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { db, useDatos } from './lib/db'
+import { cargaEjemplo } from './lib/ejemplo'
+import { DEMO } from './lib/tipos'
+import { useRuta } from './piezas/base'
+import { Ajustes } from './pantallas/Ajustes'
+import { Almacen, UnSitio } from './pantallas/Almacen'
+import { Anadir } from './pantallas/Anadir'
+import { Charla } from './pantallas/Charla'
+import { Coleccion } from './pantallas/Coleccion'
+import { Faltan, Pedido } from './pantallas/Faltan'
+import { Ficha } from './pantallas/Ficha'
+
+const MENU = [
+  ['', 'Colección', 'M4 4h4v16H4zM10 4h4v16h-4zM16.500 5l3.500-.8 2 15.300-3.500.8z'],
+  ['almacen', 'Almacén', 'M3 9h18v11H3zM3 9l3-5h12l3 5M10 9v4h4V9'],
+  ['anadir', 'Añadir', 'M12 5v14M5 12h14'],
+  ['faltan', 'Me faltan', 'M5 4h5v16H5zM14 4h5v16h-5z'],
+  ['tomo', 'Tomo', 'M4 8h16v12H4zM4 8 1.500 6M20 8l2.500-2M9 13v1.500M15 13v1.500M10 17h4'],
+] as const
+const SECCION: Record<string, string> = { obra: '', ajustes: '', sitio: 'almacen', pedido: 'faltan' }
+
+function App() {
+  const [r = '', id = '', n] = useRuta(), d = useDatos()
+  if (!d) return <main />
+  const aqui = SECCION[r] ?? r
+  return <>
+    {r === 'almacen' ? <Almacen d={d} /> : r === 'sitio' ? <UnSitio d={d} id={id} /> : r === 'obra' ? <Ficha d={d} id={id} n={+n! || undefined} /> : r === 'anadir' ? <Anadir d={d} />
+      : r === 'faltan' ? <Faltan d={d} /> : r === 'pedido' ? <Pedido d={d} /> : r === 'tomo' ? <Charla d={d} /> : r === 'ajustes' ? <Ajustes d={d} /> : <Coleccion d={d} />}
+    <nav className="menu" aria-label="Secciones">{MENU.map(([k, t, p]) => <a key={k} href={`#/${k}`} className={k === 'anadir' ? 'mas' : ''} aria-current={aqui === k ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg>{t}</a>)}</nav>
+  </>
+}
+
+class Red extends Component<{ children: ReactNode }, { mal?: Error }> {
+  state: { mal?: Error } = {}
+  static getDerivedStateFromError(mal: Error) { return { mal } }
+  render() { return this.state.mal ? <main className="vacia"><h1>Algo ha fallado</h1><p>Tus cómics siguen guardados. Cierra la app y vuelve a abrirla.</p><button className="boton" onClick={() => { location.hash = '#/'; location.reload() }}>Volver a empezar</button></main> : this.props.children }
+}
+
+if (Capacitor.isNativePlatform()) Movil.addListener('backButton', () => (/^#?\/?$/.test(location.hash) ? Movil.exitApp() : history.back()))
+if (DEMO) db.obras.count().then(n => { if (!n) cargaEjemplo() })
+createRoot(document.getElementById('app')!).render(<StrictMode><Red><App /></Red></StrictMode>)

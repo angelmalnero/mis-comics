@@ -1,0 +1,7 @@
+node_modules
+dist
+demo
+*.local
+.dev.vars
+.DS_Store
+mis-comics-*.json

@@ -1,0 +1,28 @@
+name: APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm test
+      - run: npm run android
+      - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        working-directory: android
+      - run: mv android/app/build/outputs/apk/debug/app-debug.apk "mis-comics-0.1.${{ github.run_number }}.apk"
+      - run: gh release create "v0.1.${{ github.run_number }}" mis-comics-*.apk --title "Mis cómics 0.1.${{ github.run_number }}" --notes "APK de prueba. Descárgala en el móvil y ábrela para instalarla. Se instala encima de la anterior sin borrar tus cómics."
+        env: { GH_TOKEN: "${{ github.token }}" }
