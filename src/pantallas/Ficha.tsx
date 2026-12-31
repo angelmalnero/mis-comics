@@ -3,13 +3,15 @@ import { borraObra, cambiaTomos, db } from '../lib/db'
 import { cuantos, dondeEsta, estadoDe, faltan, tengo } from '../lib/faltan'
 import { trasPortada } from '../lib/encuadre'
 import { colorDe, encoge } from '../lib/imagen'
+import { sinPortada } from '../lib/libros'
 import { euros, leePrecio, rangos } from '../lib/texto'
-import { type Datos, type Obra, type Tomo } from '../lib/tipos'
+import { DEMO, type Datos, type Obra, type Tomo } from '../lib/tipos'
 import { Cabeza, Hoja, atras } from '../piezas/base'
 import { Carrusel } from '../piezas/Carrusel'
 import { Encuadrar } from '../piezas/Encuadrar'
 import { Lomos } from '../piezas/Lomos'
 import { EligeSitio } from './Almacen'
+import { BuscaPortadas } from './BuscaPortadas'
 import { Reparto } from './Reparto'
 
 export function Ficha({ d, id, n }: { d: Datos; id: string; n?: number }) {
@@ -25,6 +27,7 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
   const [foco, ponFoco] = useState(() => Math.min(total, n || mios.at(-1) || 1))
   const [nuevo, ponNuevo] = useState<number>()
   const [hoja, ponHoja] = useState<'tomo' | 'editar' | 'sitio' | 'todos' | null>(null)
+  const [busca, ponBusca] = useState(false)
   const [encuadra, ponEncuadra] = useState(false)
   const [fotos, ponFotos] = useState<File[]>()
   const f = Math.min(foco, total), t = tomos.get(f), si = !!t?.loTengo, unico = obra.tipo === 'unico'
@@ -60,6 +63,7 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
           <div className="ancho sinbalda"><Lomos obra={obra} total={total} tomos={tomos} foco={f} alTocar={x => { ponFoco(x); ponNuevo(undefined) }} nuevo={nuevo} /></div>
           <div className="ancho botones bajolomos">
             <label className="borde foto">Poner varias portadas<input type="file" accept="image/*" multiple onChange={e => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) ponFotos(l) }} /></label>
+            {!DEMO && !!sinPortada(obra, d.tomos).length && <button className="borde" onClick={() => ponBusca(true)}>Buscar portadas por ISBN</button>}
             {(obra.panorama ?? obra.portada) && <button className="borde" onClick={() => ponEncuadra(true)}>Encuadrar el dibujo</button>}
             {fal.length > 1 && <button className="enlace" onClick={() => ponHoja('todos')}>Los tengo todos</button>}
           </div></>}
@@ -73,6 +77,7 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
           ))}</ul>
         ) : <p>Cuando tengas algún tomo podrás apuntar dónde lo guardas.</p>}
       </section>
+      {busca && <BuscaPortadas obra={obra} tomos={d.tomos} cierra={() => ponBusca(false)} />}
       {fotos && <Reparto obra={obra} total={total} tomos={tomos} fotos={fotos} cierra={() => ponFotos(undefined)} />}
       {hoja === 'tomo' && t && <DetalleTomo obra={obra} tomo={t} cierra={() => ponHoja(null)} />}
       {hoja === 'editar' && <Editar obra={obra} mios={mios} cierra={() => ponHoja(null)} />}

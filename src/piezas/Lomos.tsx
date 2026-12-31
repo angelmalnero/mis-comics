@@ -14,7 +14,8 @@ export function Lomos({ obra, total, tomos, foco, alTocar, entra, nuevo, entero 
             {Array.from({ length: Math.min(porFila, total - f * porFila) }, (_, k) => {
               const n = f * porFila + k + 1, si = !!tomos.get(n)?.loTengo
               const st: CSSProperties = {
-                background: img ? undefined : obra.color, backgroundImage: fondo || undefined, backgroundColor: obra.color,
+                // Sin `background` a secas: al quitarlo, el navegador borra también tamaño y posición
+                backgroundImage: fondo || undefined, backgroundColor: obra.color,
                 backgroundSize: obra.panorama ? `${porFila * 100}% ${filas * 100}%` : `${porFila * 100}% auto`,
                 backgroundPosition: `${porFila > 1 ? (k / (porFila - 1)) * 100 : 0}% ${obra.panorama ? (filas > 1 ? (f / (filas - 1)) * 100 : 0) + '%' : `calc(-38cqw - ${f} * var(--alto))`}`,
                 ...(img && obra.encuadre ? estilo(obra.encuadre, { porFila, filas, k, f }) : {}),

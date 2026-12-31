@@ -1,5 +1,5 @@
 """Recorrido completo por la app. Uso: npm run build && npx vite preview, y en otra terminal: python3 pruebas.py"""
-import json, shutil, sys, tempfile, threading
+import json, re, shutil, sys, tempfile, threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -100,6 +100,17 @@ with sync_playwright() as p:
     g.evaluate("indexedDB.deleteDatabase('mis-comics')"); g.reload(); g.goto(B + '#/ajustes')
     g.set_input_files('input[type=file]', files=[{'name': 'c.json', 'mimeType': 'application/json', 'buffer': open(f, 'rb').read()}]); g.click('text="Sustituir"'); expect(g.locator('text=Copia recuperada')).to_be_visible()
     g.goto(B); expect(g.locator('.puesto')).to_have_count(1); print('copia, vaciar y recuperar: bien')
+    # Portadas por ISBN, con una Open Library de pega: encontrada, desconocida, sin descargar, grapa y mal escrita
+    c.route('https://openlibrary.org/api/books**', lambda r: r.fulfill(json={'ISBN:9788415830320': {'title': 'Gantz 01', 'cover': {'large': 'https://covers.openlibrary.org/b/id/1-L.jpg'}}, 'ISBN:9788411015981': {'title': 'Cosplay 3', 'cover': {'large': 'https://covers.openlibrary.org/b/id/2-L.jpg'}}}, headers={'Access-Control-Allow-Origin': '*'}))
+    c.route('https://covers.openlibrary.org/**', lambda r: r.fulfill(path='src/ejemplo/gatos.webp', content_type='image/webp', headers={'Access-Control-Allow-Origin': '*'}) if '/1-L' in r.request.url else r.abort())
+    g.goto(B + '#/anadir'); g.fill('input[placeholder="Absolute Martian Manhunter"]', 'Gantz'); g.fill('input[placeholder="1-6, 8"]', '1-5'); g.click('text=Guardar en mi colección'); expect(g.locator('.etitulo h1')).to_have_text('Gantz')
+    g.click('text=Buscar portadas por ISBN'); fila = lambda n: g.locator('.reparto li').nth(n - 1); expect(g.locator('.reparto li')).to_have_count(5); expect(fila(1)).to_contain_text('No sé su ISBN')
+    for n, x in enumerate(['978-84-15830-32-0', '9788416194803', '9788411015981', '977308160000100006', '97884'], 1): fila(n).locator('input').first.fill(x)
+    g.click('text=Buscar los 3 que faltan'); expect(fila(1).locator('img')).to_be_visible(); expect(fila(2)).to_contain_text('No está en Open Library'); expect(fila(3)).to_contain_text('no se ha podido descargar'); expect(fila(4)).to_contain_text('grapa'); expect(fila(5)).to_contain_text('13 cifras')
+    assert g.evaluate("new Promise(ok => { const r = indexedDB.open('mis-comics'); r.onsuccess = () => { const q = r.result.transaction('tomos').objectStore('tomos').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result.filter(t => t.isbn).length) } } })") == 0, 'no se guarda nada antes de tiempo'
+    fila(1).get_by_text('Usar esta portada').click(); expect(g.locator('text=Guardar los ISBN')).to_be_enabled(); fila(1).get_by_text('Usar esta portada').click()
+    expect(g.locator('dialog .nota2')).to_have_text('La serie no tenía portada: usará la del tomo 1.'); g.click('text=Guardar 1 portada'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.lomito').first).to_have_css('background-image', re.compile('data:image')); assert len(set(g.locator('.lomito').evaluate_all('l => l.map(e => getComputedStyle(e).backgroundPosition)'))) == 5, 'cada lomo, su trozo'
+    g.click('text=Buscar portadas por ISBN'); expect(g.locator('.reparto li')).to_have_count(4); expect(g.locator('.reparto input').first).to_have_value('9788416194803'); g.click('dialog >> text=Cerrar'); print('portadas por ISBN: bien')
     # Encuadre de los lomos: ratón, rueda, dos dedos y teclado, en directo
     g.goto(B + '#/ajustes'); g.click('text=Poner el ejemplo'); expect(g.locator('text=Quitar el ejemplo')).to_be_visible(); g.goto(B + '#/obra/ej-noche/1'); g.wait_for_timeout(500)
     como = lambda: g.locator('.lomito').first.evaluate("e => { const s = getComputedStyle(e); return s.backgroundSize + ' / ' + s.backgroundPosition }"); medida = lambda: float(como().split('px')[0]); de_serie = como()
