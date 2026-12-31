@@ -24,7 +24,7 @@ export function Encuadrar({ obra, total, tomos, cierra }: { obra: Obra; total: n
   useEffect(() => { const c = caja.current!, f = (x: WheelEvent) => rueda.current(x); c.addEventListener('wheel', f, { passive: false }); return () => c.removeEventListener('wheel', f) }, [])
 
   const suelta = (x: React.PointerEvent) => { dedos.current.delete(x.pointerId) }
-  const guarda = async () => { await db.obras.update(obra.id, { encuadre: e }); cierra() }
+  const guarda = async () => { await db.obras.update(obra.id, { encuadre: e, lomos: 'dibujo' }); cierra() }
   return <>
     <div className="ancho sinbalda">
       <div ref={caja} className="encuadrar" tabIndex={0} role="group" aria-label="Dibujo de los lomos. Flechas para moverlo, más y menos para ampliarlo."

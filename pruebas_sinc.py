@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     movil.set_input_files('.bajolomos input[type=file]', files=[{'name': f'{n}.webp', 'mimeType': 'image/webp', 'buffer': open(f'src/ejemplo/faro-{n}.webp', 'rb').read()} for n in (1, 2)]); movil.get_by_text('Guardar 2 portadas').click(); expect(movil.locator('dialog')).to_have_count(0)
     # Portada de la serie y encuadre de los lomos
     movil.get_by_role('button', name='Editar').click(); movil.set_input_files('dialog input[type=file]', 'src/ejemplo/noche.webp'); expect(movil.locator('dialog .previa')).to_be_visible(); movil.locator('dialog').get_by_text('Guardar', exact=True).click(); expect(movil.locator('dialog')).to_have_count(0)
-    movil.get_by_text('Encuadrar el dibujo').click(); movil.get_by_text('Ampliar', exact=True).click(); movil.get_by_text('Ampliar', exact=True).click(); movil.get_by_text('Guardar encuadre').click()
+    movil.get_by_text('Ver los lomos').click(); movil.get_by_text('Encuadrar el dibujo').click(); movil.get_by_text('Ampliar', exact=True).click(); movil.get_by_text('Ampliar', exact=True).click(); movil.get_by_text('Guardar encuadre').click()
     ampliado = lambda p: p.locator('.lomito').first.evaluate("e => parseFloat(getComputedStyle(e).backgroundSize) / e.closest('.filalomos').clientWidth")
     movil.wait_for_timeout(4500); assert abs(ampliado(movil) - 1.5625) < .01, ampliado(movil)
     ficha = movil.url.split('#')[1]

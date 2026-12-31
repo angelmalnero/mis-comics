@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react'
 import { borraObra, cambiaTomos, db } from '../lib/db'
-import { cuantos, dondeEsta, estadoDe, faltan, tengo } from '../lib/faltan'
+import { cuantos, dondeEsta, estadoDe, faltan, sigueSaliendo, siguiente, tengo, vistaLomos } from '../lib/faltan'
 import { trasPortada } from '../lib/encuadre'
 import { colorDe, encoge } from '../lib/imagen'
 import { sinPortada } from '../lib/libros'
-import { euros, leePrecio, rangos } from '../lib/texto'
+import { euros, leePrecio, leeRangos, rangos } from '../lib/texto'
 import { DEMO, type Datos, type Obra, type Tomo } from '../lib/tipos'
 import { Cabeza, Hoja, atras } from '../piezas/base'
 import { Carrusel } from '../piezas/Carrusel'
 import { Encuadrar } from '../piezas/Encuadrar'
+import { Frentes } from '../piezas/Frentes'
 import { Lomos } from '../piezas/Lomos'
 import { EligeSitio } from './Almacen'
 import { BuscaPortadas } from './BuscaPortadas'
@@ -21,16 +22,18 @@ export function Ficha({ d, id, n }: { d: Datos; id: string; n?: number }) {
 }
 
 function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
-  const total = cuantos(obra, d.tomos)
+  // Si la serie sigue, después del último hay siempre un hueco para el siguiente
+  const conocidos = cuantos(obra, d.tomos), sig = siguiente(obra, d.tomos), total = Math.max(conocidos, sig ?? 0)
   const tomos = useMemo(() => new Map(d.tomos.filter(t => t.obraId === obra.id).map(t => [t.numero, t])), [d.tomos, obra.id])
   const mios = tengo(obra, d.tomos), fal = faltan(obra, d.tomos)
   const [foco, ponFoco] = useState(() => Math.min(total, n || mios.at(-1) || 1))
   const [nuevo, ponNuevo] = useState<number>()
-  const [hoja, ponHoja] = useState<'tomo' | 'editar' | 'sitio' | 'todos' | null>(null)
+  const [hoja, ponHoja] = useState<'tomo' | 'editar' | 'sitio' | 'todos' | 'varios' | null>(null)
   const [busca, ponBusca] = useState(false)
   const [encuadra, ponEncuadra] = useState(false)
   const [fotos, ponFotos] = useState<File[]>()
   const f = Math.min(foco, total), t = tomos.get(f), si = !!t?.loTengo, unico = obra.tipo === 'unico'
+  const imagen = obra.panorama ?? obra.portada, vista = imagen ? vistaLomos(obra) : 'portadas'
   const sitio = d.sitios.find(s => s.id === t?.sitioId), grupos = dondeEsta(obra, d)
   // Lo normal es que el tomo nuevo vaya con los demás
   const habitual = [...grupos].filter(g => g.sitio).sort((a, b) => b.numeros.length - a.numeros.length)[0]?.sitio
@@ -47,9 +50,9 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
           <div className="etitulo"><h1>{obra.titulo}</h1><p>{[obra.autores, obra.editorial].filter(Boolean).join(', ')}</p></div>
           <button className="plano" onClick={() => ponHoja('editar')}>Editar</button>
         </div>
-        <Carrusel obra={obra} total={total} tomos={tomos} foco={f} alFoco={x => { ponFoco(x); ponNuevo(undefined) }} nuevo={nuevo} />
+        <Carrusel obra={obra} total={total} tomos={tomos} foco={f} siguiente={sig} alFoco={x => { ponFoco(x); ponNuevo(undefined) }} nuevo={nuevo} />
         <div className="ancho acciones">
-          <div><h2>{unico ? 'Tomo único' : `Tomo ${f}`}</h2><p>{si ? (sitio ? `En ${sitio.nombre}` : 'Lo tienes, sin sitio') : 'Te falta'}</p></div>
+          <div><h2>{unico ? 'Tomo único' : `Tomo ${f}`}</h2><p>{si ? (sitio ? `En ${sitio.nombre}` : 'Lo tienes, sin sitio') : f === sig ? 'El siguiente, cuando lo consigas' : 'Te falta'}</p></div>
           <div className="botones">
             {si && <button className="borde" onClick={() => ponHoja('tomo')}>Detalles</button>}
             <button className={si ? 'borde' : 'boton'} onClick={marca}>{si ? 'Quitar' : 'Ya lo tengo'}</button>
@@ -58,13 +61,17 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
       </section>
       {!unico && (
         <section className="tramo">
-          <div className="ancho fila sep"><h2>{obra.total === null ? `Tienes ${mios.length}` : `${mios.length} de ${obra.total}`}</h2><p>{obra.total === null ? 'No sé cuántos tomos son. Ponlo en Editar.' : fal.length ? `Te ${fal.length === 1 ? 'falta el' : 'faltan'} ${rangos(fal)}.` : estadoDe(obra, d.tomos).texto + '.'}</p></div>
-          {encuadra ? <Encuadrar obra={obra} total={total} tomos={tomos} cierra={() => ponEncuadra(false)} /> : <>
-          <div className="ancho sinbalda"><Lomos obra={obra} total={total} tomos={tomos} foco={f} alTocar={x => { ponFoco(x); ponNuevo(undefined) }} nuevo={nuevo} /></div>
+          <div className="ancho fila sep"><h2>{obra.total === null ? `Tienes ${mios.length}` : `${mios.length} de ${obra.total}`}</h2><p>{sig ? `${obra.estado === 'abierta' ? 'Sigue saliendo' : 'No sé cuántos tomos son'}. El siguiente es el ${sig}.` : obra.total === null ? 'No sé cuántos tomos son. Ponlo en Editar.' : fal.length ? `Te ${fal.length === 1 ? 'falta el' : 'faltan'} ${rangos(fal)}.` : estadoDe(obra, d.tomos).texto + '.'}</p></div>
+          {encuadra ? <Encuadrar obra={obra} total={conocidos} tomos={tomos} cierra={() => ponEncuadra(false)} /> : <>
+          <div className="ancho sinbalda">{vista === 'dibujo'
+            ? <Lomos obra={obra} total={conocidos} tomos={tomos} foco={f} alTocar={x => { ponFoco(x); ponNuevo(undefined) }} nuevo={nuevo} />
+            : <Frentes obra={obra} numeros={Array.from({ length: total }, (_, i) => i + 1)} tomos={tomos} foco={f} siguiente={sig} alTocar={x => { ponFoco(x); ponNuevo(undefined) }} nuevo={nuevo} />}</div>
           <div className="ancho botones bajolomos">
+            {sigueSaliendo(obra) && <button className="borde" onClick={() => ponHoja('varios')}>Añadir números</button>}
             <label className="borde foto">Poner varias portadas<input type="file" accept="image/*" multiple onChange={e => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) ponFotos(l) }} /></label>
             {!DEMO && !!sinPortada(obra, d.tomos).length && <button className="borde" onClick={() => ponBusca(true)}>Buscar portadas por ISBN</button>}
-            {(obra.panorama ?? obra.portada) && <button className="borde" onClick={() => ponEncuadra(true)}>Encuadrar el dibujo</button>}
+            {vista === 'dibujo' && <button className="borde" onClick={() => ponEncuadra(true)}>Encuadrar el dibujo</button>}
+            {imagen && <button className="borde" onClick={() => db.obras.update(obra.id, { lomos: vista === 'dibujo' ? 'portadas' : 'dibujo' })}>{vista === 'dibujo' ? 'Ver cada portada' : 'Ver los lomos'}</button>}
             {fal.length > 1 && <button className="enlace" onClick={() => ponHoja('todos')}>Los tengo todos</button>}
           </div></>}
         </section>
@@ -78,12 +85,37 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
         ) : <p>Cuando tengas algún tomo podrás apuntar dónde lo guardas.</p>}
       </section>
       {busca && <BuscaPortadas obra={obra} tomos={d.tomos} cierra={() => ponBusca(false)} />}
-      {fotos && <Reparto obra={obra} total={total} tomos={tomos} fotos={fotos} cierra={() => ponFotos(undefined)} />}
+      {fotos && <Reparto obra={obra} total={conocidos} tomos={tomos} fotos={fotos} cierra={() => ponFotos(undefined)} />}
       {hoja === 'tomo' && t && <DetalleTomo obra={obra} tomo={t} cierra={() => ponHoja(null)} />}
       {hoja === 'editar' && <Editar obra={obra} mios={mios} cierra={() => ponHoja(null)} />}
       {hoja === 'sitio' && <EligeSitio d={d} obra={obra} mios={mios} numero={unico ? undefined : si ? f : undefined} cierra={() => ponHoja(null)} />}
+      {hoja === 'varios' && <Varios obra={obra} mios={mios} sitioId={habitual?.id} cierra={() => ponHoja(null)} alPoner={x => { ponFoco(x); ponNuevo(undefined) }} />}
       {hoja === 'todos' && <Hoja titulo={`¿Tienes los ${total}?`} cierra={() => ponHoja(null)}><p>Marcaré como tuyos los que faltan: {rangos(fal)}.</p><button className="boton" onClick={async () => { await cambiaTomos(obra.id, fal, { loTengo: true, sitioId: habitual?.id }); ponHoja(null) }}>Sí, los tengo todos</button></Hoja>}
     </main>
+  )
+}
+
+/** Para llenar una serie de golpe, aunque no se sepa cuántos números tendrá. */
+function Varios({ obra, mios, sitioId, cierra, alPoner }: { obra: Obra; mios: number[]; sitioId?: string; cierra: () => void; alPoner: (n: number) => void }) {
+  const [v, pon] = useState(''), [mal, ponMal] = useState('')
+  const guarda = async () => {
+    const l = leeRangos(v)
+    if (!l?.length || l.at(-1)! > 999) return ponMal('Escribe los números así: 1-6, 8')
+    // Los que ya tenías se quedan como están, también su sitio
+    const faltaban = l.filter(n => !mios.includes(n))
+    if (!faltaban.length) return ponMal('Esos ya los tienes todos.')
+    await cambiaTomos(obra.id, faltaban, { loTengo: true, sitioId })
+    alPoner(l.at(-1)!); cierra()
+  }
+  return (
+    <Hoja titulo="Añadir números" cierra={cierra}>
+      <form onSubmit={e => { e.preventDefault(); guarda() }}>
+        <label>¿Cuáles tienes?<input inputMode="text" placeholder="1-6, 8" value={v} onChange={e => pon(e.target.value)} /></label>
+        <p className="dato">{mios.length ? `Ya tienes apuntados ${rangos(mios)}.` : 'Todavía no tienes ninguno apuntado.'} No hace falta saber cuántos serán.</p>
+        {mal && <p className="mal" role="alert">{mal}</p>}
+        <button className="boton">Añadir</button>
+      </form>
+    </Hoja>
   )
 }
 

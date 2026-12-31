@@ -19,6 +19,8 @@ export type Obra = {
   panorama?: string
   /** Sin él, los lomos se pintan como siempre */
   encuadre?: Encuadre
+  /** Cómo se ven los tomos en la estantería. Sin elegir, lo decide `vistaLomos`. */
+  lomos?: 'portadas' | 'dibujo'
   /** Lo que suele costar un tomo, en céntimos */
   precio?: number
   creado: number
