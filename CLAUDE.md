@@ -10,6 +10,7 @@ App personal y en español para llevar una colección de cómics. React + Vite +
 - Las reglas viven en `src/lib` y llevan pruebas. Las pantallas no deciden nada.
 - Los datos guardados mandan: un cambio de esquema en `src/lib/db.ts` lleva una versión nueva de Dexie que conserve lo que haya.
 - Funciona sin conexión. Internet solo para buscar un ISBN y sincronizar.
+- Las portadas por ISBN salen solo de Open Library, directas desde la app: deja descargarlas y manda CORS en toda la cadena. Google Books no: sin CORS y sus condiciones no dejan guardar copias. No sacarlas de tiendas, Whakoom, Tebeosfera ni GCD.
 - La tienda de Panini bloquea las consultas automáticas. No saltárselo: los precios los pone el usuario y se enlaza a su buscador.
 
 ## Diseño
@@ -45,7 +46,7 @@ Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm 
 - En la APK no se registra (`src/lib/instala.ts`).
 
 ## Hecho
-Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva, varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda), encuadre de los lomos y web sin conexión.
+Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva, varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda), encuadre de los lomos, portadas por ISBN y web sin conexión.
 
 ## Encuadre de los lomos
 - `obra.encuadre` guarda el punto de la imagen que queda en el centro, el zoom y la forma de la imagen; nunca píxeles, para que valga en cualquier pantalla. Es opcional y no lleva índice, así que no cambia el esquema de Dexie ni el de D1.

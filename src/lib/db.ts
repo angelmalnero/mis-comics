@@ -50,6 +50,13 @@ export async function cambiaTomos(obraId: string, numeros: number[], cambio: Par
 export const ponPortadas = (obraId: string, portadas: Map<number, string>) =>
   db.transaction('rw', db.obras, db.tomos, async () => { for (const [n, portada] of portadas) await cambiaTomos(obraId, [n], { portada }) })
 
+/** Lo encontrado por ISBN: el código y la portada de cada tomo y, si le faltaba, la de la serie. Todo o nada. */
+export const ponHalladas = (obraId: string, halladas: Map<number, { isbn: string; portada?: string }>, serie?: { portada: string; color: string }) =>
+  db.transaction('rw', db.obras, db.tomos, async () => {
+    for (const [n, x] of halladas) await cambiaTomos(obraId, [n], { isbn: x.isbn, ...(x.portada ? { portada: x.portada } : {}) })
+    if (serie) await db.obras.update(obraId, serie)
+  })
+
 export const borraObra = (id: string) =>
   db.transaction('rw', db.obras, db.tomos, async () => {
     await db.tomos.where('obraId').equals(id).delete()
