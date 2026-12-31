@@ -15,7 +15,39 @@ Los cómics de las capturas son inventados.
 
 Abre [la última versión](../../releases/latest) desde el móvil, descarga el `.apk` y ábrelo. Android pedirá permiso para instalar apps desde el navegador.
 
-Es una APK de pruebas: está firmada con una clave pública que va en este repositorio. Instala solo las que descargues de aquí.
+Instala solo las que descargues de aquí. Las notas de cada versión dicen si lleva la firma definitiva o la de pruebas, que es pública y va en este repositorio.
+
+## Firma definitiva
+
+GitHub Actions firma la APK con un keystore guardado en los secretos del repositorio. Si faltan, usa la firma de pruebas y lo avisa en el registro.
+
+Se prepara una vez, en Windows con PowerShell:
+
+1. Instala Java, que trae `keytool`, y abre una ventana nueva de PowerShell:
+
+   ```powershell
+   winget install EclipseAdoptium.Temurin.21.JDK
+   ```
+
+2. Crea el keystore. Te pedirá una contraseña dos veces; usa solo letras sin acentos y números, y apúntala:
+
+   ```powershell
+   keytool -genkeypair -storetype PKCS12 -keystore "$HOME\mis-comics.keystore" -alias mis-comics -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Mis comics"
+   ```
+
+3. Cópialo al portapapeles en forma de texto:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\mis-comics.keystore")) | Set-Clipboard
+   ```
+
+4. En GitHub, **Settings → Secrets and variables → Actions → New repository secret**, crea dos:
+   - `FIRMA_KEYSTORE`: pega lo que hay en el portapapeles.
+   - `FIRMA_CLAVE`: la contraseña del paso 2.
+
+5. Guarda `mis-comics.keystore` y su contraseña **fuera de GitHub**, en dos sitios. GitHub no deja recuperar un secreto, y sin el keystore no se puede actualizar la app: habría que desinstalarla otra vez.
+
+La primera APK con esta firma no se instala encima de la de pruebas. **Antes de desinstalar la vieja**, abre Ajustes, pulsa **Guardar copia** y comprueba que el archivo está fuera de la app (Drive, correo, ordenador). Luego desinstala, instala la nueva y pulsa **Recuperar copia**. Las siguientes ya se instalan encima.
 
 ## Base de datos
 
@@ -39,4 +71,4 @@ npm test           # reglas: qué falta, preguntas, pedidos, copias
 npm run android    # compila y pasa la app al proyecto de Android
 ```
 
-Cada cambio en `main` fabrica una APK nueva con GitHub Actions y Cloudflare publica la web y la API. Hace falta Node 24 para la parte de Android.
+Cada pull request comprueba que la APK se fabrica, sin publicarla. Cada cambio en `main` fabrica una APK nueva con GitHub Actions y Cloudflare publica la web y la API. Hace falta Node 24 para la parte de Android.

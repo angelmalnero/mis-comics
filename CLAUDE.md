@@ -33,9 +33,14 @@ Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm 
 - La contraseña de cada aparato vive en la tabla `aparato`, que no se copia ni se sincroniza. No imprimirla nunca.
 - La colección de ejemplo no se sube.
 
+## Firma
+- El keystore y su contraseña son los secretos `FIRMA_KEYSTORE` (en base64) y `FIRMA_CLAVE` de GitHub; el alias es `mis-comics`. Sin ellos se usa `pruebas.keystore`, que es pública. Nunca subir otro keystore.
+- Cambiar de firma obliga a desinstalar. Avisar antes: primero hay que guardar una copia.
+- La release va sin `minifyEnabled`: ahorra poco y puede romper los plugins de Capacitor.
+- Los secretos solo se leen en `main`. En un pull request se firma con una clave de usar y tirar y no se publica nada.
+
 ## Hecho
-Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización y APK por GitHub Actions.
+Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions y firma definitiva.
 
 ## Por hacer
-1. Firma definitiva fuera del repositorio. Avisar antes: cambiar de firma obliga a desinstalar, así que primero hay que guardar una copia.
-2. Varias portadas a la vez y elegir el encuadre del dibujo de los lomos.
+1. Varias portadas a la vez y elegir el encuadre del dibujo de los lomos.

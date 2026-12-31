@@ -2,11 +2,13 @@ name: APK
 on:
   push:
     branches: [main]
+  # En un pull request se fabrica para comprobar que sale, pero no se publica
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: apk
+  group: apk-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   apk:
@@ -21,8 +23,51 @@ jobs:
       - run: npm ci --engine-strict
       - run: npm test
       - run: npm run android
-      - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      # Los secretos solo se usan en main. Un pull request estrena una clave de usar y tirar para probar el mismo camino.
+      - name: Elegir la firma
+        env:
+          FIRMA_KEYSTORE: ${{ github.ref == 'refs/heads/main' && secrets.FIRMA_KEYSTORE || '' }}
+          CLAVE_SECRETA: ${{ github.ref == 'refs/heads/main' && secrets.FIRMA_CLAVE || '' }}
+        run: |
+          archivo="$RUNNER_TEMP/firma.keystore"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            CLAVE_SECRETA="$(openssl rand -hex 16)"; echo "::add-mask::$CLAVE_SECRETA"
+            keytool -genkeypair -storetype PKCS12 -keystore "$archivo" -alias mis-comics -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Usar y tirar" -storepass "$CLAVE_SECRETA"
+            echo "::notice::Pull request: APK firmada con una clave de usar y tirar. No se publica."
+          elif [ -z "$FIRMA_KEYSTORE" ] || [ -z "$CLAVE_SECRETA" ]; then
+            [ -n "$FIRMA_KEYSTORE" ] || echo "::warning::Falta el secreto FIRMA_KEYSTORE."
+            [ -n "$CLAVE_SECRETA" ] || echo "::warning::Falta el secreto FIRMA_CLAVE."
+            echo "::warning::La APK sale con la firma de PRUEBAS. No se instalará encima de una con la firma definitiva."
+            echo "FIRMA=pruebas" >> "$GITHUB_ENV"
+            exit 0
+          else
+            printf %s "$FIRMA_KEYSTORE" | base64 --decode --ignore-garbage > "$archivo"
+            keytool -list -keystore "$archivo" -storepass:env CLAVE_SECRETA -alias mis-comics > /dev/null \
+              || { echo "::error::No se puede abrir el keystore. Repasa FIRMA_KEYSTORE y FIRMA_CLAVE, y que el alias sea mis-comics."; exit 1; }
+          fi
+          { echo "FIRMA=definitiva"; echo "FIRMA_ARCHIVO=$archivo"; echo "FIRMA_CLAVE=$CLAVE_SECRETA"; } >> "$GITHUB_ENV"
+
+      - run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
         working-directory: android
-      - run: mv android/app/build/outputs/apk/debug/app-debug.apk "mis-comics-0.1.${{ github.run_number }}.apk"
-      - run: gh release create "v0.1.${{ github.run_number }}" mis-comics-*.apk --title "Mis cómics 0.1.${{ github.run_number }}" --notes "APK de prueba. Descárgala en el móvil y ábrela para instalarla. Se instala encima de la anterior sin borrar tus cómics."
+
+      - name: Comprobar la firma
+        run: |
+          apk="mis-comics-0.1.${{ github.run_number }}.apk"
+          mv android/app/build/outputs/apk/release/app-release.apk "$apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk" | tee firma.txt
+          pruebas=2b4f871ba11b9a40969f22244c21e60067ed32694c579068490ceebab63efdc2
+          # Que lleve de verdad la firma que toca: publicar otra obligaría a desinstalar
+          if grep -qi "$pruebas" firma.txt; then sale=pruebas; else sale=definitiva; fi
+          [ "$sale" = "$FIRMA" ] || { echo "::error::La APK lleva la firma $sale y tocaba la $FIRMA."; exit 1; }
+
+      - name: Publicar
+        if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ "$FIRMA" = definitiva ]; then
+            notas="Descárgala en el móvil y ábrela. Se instala encima de cualquier versión que ya tenga la firma definitiva. Si la tuya es de pruebas, Android no te dejará: guarda antes una copia en Ajustes, desinstala la vieja y recupera la copia en la nueva."
+          else
+            notas="APK con la firma de pruebas. Descárgala en el móvil y ábrela. Se instala encima de otra de pruebas sin borrar tus cómics."
+          fi
+          gh release create "v0.1.${{ github.run_number }}" mis-comics-*.apk --title "Mis cómics 0.1.${{ github.run_number }}" --notes "$notas"
