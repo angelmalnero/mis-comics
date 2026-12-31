@@ -115,6 +115,7 @@ input[type=checkbox] { width: 26px; min-height: 26px; height: 26px; margin: 0; a
 .camara { position: relative; aspect-ratio: 4/3; background: #000; border-radius: 8px; overflow: hidden } .camara video { width: 100%; height: 100%; object-fit: cover } .camara i { position: absolute; inset: 28% 10%; border: 4px solid var(--amarillo); border-radius: 8px }
 
 .reparto { list-style: none; padding: 0; margin: 0 } .reparto li { display: grid; grid-template-columns: 64px 1fr; gap: 4px 16px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(255, 246, 228, .2) } .reparto .nombre { font-size: 15px; color: var(--suave); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block } .reparto select { background-color: var(--hondo) } .reparto .mal { font-size: 15px; margin-top: 6px } .reparto .nousa .portada { opacity: .35 }
+.encuadrar { touch-action: none; user-select: none; cursor: grab; outline-offset: 0 } .encuadrar:active { cursor: grabbing } .lomito.falta { opacity: .4 } .encuadre { display: grid; gap: 16px; margin-top: 24px }
 .bajolomos { gap: 10px 20px; margin-top: 24px }
 
 .faltan { display: grid; grid-template-columns: 82px 1fr; gap: 22px; padding: 28px 0 0 } .flibro { padding-left: 4px } .numeros { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px }

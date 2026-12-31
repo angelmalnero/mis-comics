@@ -56,6 +56,12 @@ describe('sincronizar', () => {
     await enMovil(() => sincroniza(C)); await enPc(() => sincroniza(C)); await enMovil(() => sincroniza(C))
     expect(await enMovil(mios)).toEqual(['a:1', 'a:2', 'a:3']); expect(await enPc(mios)).toEqual(['a:1', 'a:2', 'a:3'])
   })
+  it('el encuadre de los lomos viaja, y quitarlo también', async () => {
+    const encuadre = { x: 0.4, y: 0.3, zoom: 2, forma: 1.5 }
+    await dosIguales(); await enMovil(async () => { await db.obras.update('a', { encuadre }); await sincroniza(C) })
+    await enPc(async () => { await sincroniza(C); const o = await db.obras.get('a'); expect(o).toMatchObject({ titulo: 'a', encuadre }); await db.obras.update('a', { encuadre: undefined }); await sincroniza(C) })
+    await enMovil(async () => { await sincroniza(C); expect((await db.obras.get('a'))!.encuadre).toBeUndefined() })
+  })
   it('el mismo tomo cambiado en los dos: gana el último', async () => {
     await dosIguales()
     await enMovil(() => cambiaTomos('a', [1], { comentario: 'primero' })); await enPc(() => cambiaTomos('a', [1], { comentario: 'último' }))

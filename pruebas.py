@@ -59,8 +59,23 @@ with sync_playwright() as p:
     g.evaluate("indexedDB.deleteDatabase('mis-comics')"); g.reload(); g.goto(B + '#/ajustes')
     g.set_input_files('input[type=file]', files=[{'name': 'c.json', 'mimeType': 'application/json', 'buffer': open(f, 'rb').read()}]); g.click('text="Sustituir"'); expect(g.locator('text=Copia recuperada')).to_be_visible()
     g.goto(B); expect(g.locator('.puesto')).to_have_count(1); print('copia, vaciar y recuperar: bien')
+    # Encuadre de los lomos: ratón, rueda, dos dedos y teclado, en directo
+    g.goto(B + '#/ajustes'); g.click('text=Poner el ejemplo'); expect(g.locator('text=Quitar el ejemplo')).to_be_visible(); g.goto(B + '#/obra/ej-noche/1'); g.wait_for_timeout(500)
+    como = lambda: g.locator('.lomito').first.evaluate("e => { const s = getComputedStyle(e); return s.backgroundSize + ' / ' + s.backgroundPosition }"); medida = lambda: float(como().split('px')[0]); de_serie = como()
+    def distinto(f): a = como(); f(); g.wait_for_timeout(80); assert como() != a, a
+    g.click('text=Encuadrar el dibujo'); expect(g.locator('.encuadrar')).to_be_focused(); expect(g.locator('.lomito')).to_have_count(9); assert como() == de_serie, 'abrir no cambia nada'
+    g.locator('.encuadrar').scroll_into_view_if_needed(); k = g.locator('.encuadrar').bounding_box(); cx, cy = k['x'] + k['width'] / 2, k['y'] + k['height'] / 2
+    def raton(): g.mouse.move(cx, cy); g.mouse.down(); g.mouse.move(cx, cy + 40, steps=4); g.mouse.up()
+    distinto(raton); distinto(lambda: g.keyboard.press('ArrowUp')); m = medida(); g.keyboard.press('+'); assert medida() > m; g.keyboard.press('-'); assert abs(medida() - m) < 1
+    cdp = c.new_cdp_session(g); dedos = lambda tipo, d=None: cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [] if d is None else [{'x': cx - d, 'y': cy, 'id': 0}, {'x': cx + d, 'y': cy, 'id': 1}]})
+    m = medida(); dedos('touchStart', 30); [dedos('touchMove', d) for d in (36, 44, 52, 60)]; dedos('touchEnd'); g.wait_for_timeout(80); assert 1.8 < medida() / m < 2.2, (m, medida())
+    g.click('text="Cancelar"'); assert como() == de_serie, 'cancelar no guarda'
+    g.click('text=Encuadrar el dibujo'); g.click('text="Ampliar"'); g.click('text="Ampliar"'); g.locator('.encuadrar').focus(); g.keyboard.press('ArrowRight'); nuevo = como(); g.click('text=Guardar encuadre'); expect(g.locator('.encuadrar')).to_have_count(0); g.reload(); g.wait_for_selector('.lomito'); assert como() == nuevo, (nuevo, como())
+    g.click('text=Encuadrar el dibujo'); g.click('text=Como al principio'); assert como() == de_serie; g.click('text=Guardar encuadre'); expect(g.locator('.encuadrar')).to_have_count(0); g.reload(); g.wait_for_selector('.lomito'); assert como() == de_serie
+    pc = b.new_page(viewport={'width': 1280, 'height': 860}); pc.on('pageerror', lambda e: err.append(str(e))); pc.goto(B); pc.click('text=Verla con'); pc.wait_for_selector('.rejilla'); pc.goto(B + '#/obra/ej-noche/1'); pc.click('text=Encuadrar el dibujo'); pc.wait_for_timeout(300); pc.locator('.encuadrar').scroll_into_view_if_needed()
+    ancho = lambda: float(pc.locator('.lomito').first.evaluate('e => getComputedStyle(e).backgroundSize').split('px')[0])
+    pc.locator('.encuadrar').hover(); y = pc.evaluate('scrollY'); pc.mouse.wheel(0, -100); pc.wait_for_timeout(150); assert ancho() > 1200 and pc.evaluate('scrollY') == y; pc.close(); print('encuadrar los lomos: bien')
     # Ventana baja: las portadas no se cortan al desplazar
-    g.goto(B + '#/ajustes'); g.click('text=Poner el ejemplo'); expect(g.locator('text=Quitar el ejemplo')).to_be_visible()
     w = b.new_page(viewport={'width': 1200, 'height': 600}); w.goto(B); w.click('text=Verla con'); w.wait_for_selector('.rejilla'); w.goto(B + '#/obra/ej-faro/6'); w.wait_for_timeout(900); w.mouse.wheel(0, 300); w.wait_for_timeout(500); w.screenshot(path='/tmp/baja.png')
     assert not err, err
     print('TODO BIEN'); b.close()

@@ -40,7 +40,8 @@ Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm 
 - Los secretos solo se leen en `main`. En un pull request se firma con una clave de usar y tirar y no se publica nada.
 
 ## Hecho
-Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva y varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda).
+Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva, varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda) y encuadre de los lomos.
 
-## Por hacer
-1. Elegir el encuadre del dibujo de los lomos.
+## Encuadre de los lomos
+- `obra.encuadre` guarda el punto de la imagen que queda en el centro, el zoom y la forma de la imagen; nunca píxeles, para que valga en cualquier pantalla. Es opcional y no lleva índice, así que no cambia el esquema de Dexie ni el de D1.
+- Sin encuadre se pinta como siempre. Cambiar la portada lo borra.

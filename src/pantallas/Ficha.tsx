@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { borraObra, cambiaTomos, db } from '../lib/db'
 import { cuantos, dondeEsta, estadoDe, faltan, tengo } from '../lib/faltan'
+import { trasPortada } from '../lib/encuadre'
 import { colorDe, encoge } from '../lib/imagen'
 import { euros, leePrecio, rangos } from '../lib/texto'
 import { type Datos, type Obra, type Tomo } from '../lib/tipos'
 import { Cabeza, Hoja, atras } from '../piezas/base'
 import { Carrusel } from '../piezas/Carrusel'
+import { Encuadrar } from '../piezas/Encuadrar'
 import { Lomos } from '../piezas/Lomos'
 import { EligeSitio } from './Almacen'
 import { Reparto } from './Reparto'
@@ -23,6 +25,7 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
   const [foco, ponFoco] = useState(() => Math.min(total, n || mios.at(-1) || 1))
   const [nuevo, ponNuevo] = useState<number>()
   const [hoja, ponHoja] = useState<'tomo' | 'editar' | 'sitio' | 'todos' | null>(null)
+  const [encuadra, ponEncuadra] = useState(false)
   const [fotos, ponFotos] = useState<File[]>()
   const f = Math.min(foco, total), t = tomos.get(f), si = !!t?.loTengo, unico = obra.tipo === 'unico'
   const sitio = d.sitios.find(s => s.id === t?.sitioId), grupos = dondeEsta(obra, d)
@@ -53,11 +56,13 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
       {!unico && (
         <section className="tramo">
           <div className="ancho fila sep"><h2>{obra.total === null ? `Tienes ${mios.length}` : `${mios.length} de ${obra.total}`}</h2><p>{obra.total === null ? 'No sé cuántos tomos son. Ponlo en Editar.' : fal.length ? `Te ${fal.length === 1 ? 'falta el' : 'faltan'} ${rangos(fal)}.` : estadoDe(obra, d.tomos).texto + '.'}</p></div>
+          {encuadra ? <Encuadrar obra={obra} total={total} tomos={tomos} cierra={() => ponEncuadra(false)} /> : <>
           <div className="ancho sinbalda"><Lomos obra={obra} total={total} tomos={tomos} foco={f} alTocar={x => { ponFoco(x); ponNuevo(undefined) }} nuevo={nuevo} /></div>
           <div className="ancho botones bajolomos">
             <label className="borde foto">Poner varias portadas<input type="file" accept="image/*" multiple onChange={e => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) ponFotos(l) }} /></label>
+            {(obra.panorama ?? obra.portada) && <button className="borde" onClick={() => ponEncuadra(true)}>Encuadrar el dibujo</button>}
             {fal.length > 1 && <button className="enlace" onClick={() => ponHoja('todos')}>Los tengo todos</button>}
-          </div>
+          </div></>}
         </section>
       )}
       <section className="ancho tramo">
@@ -117,7 +122,7 @@ function Editar({ obra, mios, cierra }: { obra: Obra; mios: number[]; cierra: ()
     if (n !== null && (!Number.isInteger(n) || n < 1 || n > 999)) return ponMal('El total de tomos tiene que ser un número entre 1 y 999.')
     if (n !== null && n < max) return ponMal(`Tienes el tomo ${max}. Quítalo antes de poner un total de ${n}.`)
     if (p === null) return ponMal('Escribe el precio así: 3,30')
-    await db.obras.update(obra.id, { titulo: v.titulo.trim(), autores: v.autores.trim(), editorial: v.editorial.trim(), tipo: v.tipo, estado: v.estado, total: n, precio: p, portada: v.portada, color: v.color, tocado: Date.now() })
+    await db.obras.update(obra.id, { titulo: v.titulo.trim(), autores: v.autores.trim(), editorial: v.editorial.trim(), tipo: v.tipo, estado: v.estado, total: n, precio: p, portada: v.portada, encuadre: trasPortada(obra, v.portada), color: v.color, tocado: Date.now() })
     cierra()
   }
   return (
