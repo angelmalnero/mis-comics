@@ -52,6 +52,11 @@ Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o 
 - `vistaLomos` en `src/lib/faltan.ts`: cada tomo con su portada (`Frentes`), salvo que haya panorama, encuadre o `obra.lomos` diga otra cosa. `obra.lomos` es opcional y sin índice.
 - El hueco del siguiente número (`siguiente`) se calcula, no se guarda, y no cuenta como que falta.
 
+## Formato y edición
+- `obra.formato` (lista cerrada) y `obra.edicion` (texto; las conocidas, en `src/lib/formatos.ts`) son opcionales y sin índice. Sin formato se pinta como siempre.
+- Un título puede repetirse en ediciones distintas: para saber si es el mismo, `laMisma`, no comparar títulos a mano. `conNombres` añade la edición al título solo para enseñarlo; nunca se guarda ni se pasa a Editar.
+- Las grapas no llevan ISBN: su ficha no ofrece buscar portadas.
+
 ## Encuadre de los lomos
 - `obra.encuadre` guarda el punto de la imagen que queda en el centro, el zoom y la forma de la imagen; nunca píxeles, para que valga en cualquier pantalla. Es opcional y no lleva índice, así que no cambia el esquema de Dexie ni el de D1.
 - Sin encuadre se pinta como siempre. Cambiar la portada lo borra.

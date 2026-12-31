@@ -1,4 +1,5 @@
 import { cuantos, dondeEsta, estadoDe, faltan, tengo } from './faltan'
+import { FORMATOS, LISTA_FORMATOS, conNombres, nombrada } from './formatos'
 import { preparaPedido, type Pedido } from './pedido'
 import { encuentra, euros, lista, normaliza, rangos } from './texto'
 import type { Datos, Obra, Sitio } from './tipos'
@@ -59,7 +60,20 @@ export function pide(d: Datos, presupuesto: number): Respuesta {
 export const SUGERENCIAS = ['¿Qué pido este mes con 30 euros?', '¿Qué me falta?', '¿Qué no tiene sitio?', '¿Qué leo ahora?']
 
 /** Entiende la pregunta con reglas sencillas: gratis, sin conexión y sin inventarse nada. */
-export function responde(pregunta: string, d: Datos): Respuesta {
+export function responde(pregunta: string, datos: Datos): Respuesta {
+  const titulos = new Map(datos.obras.map(o => [o.id, o.titulo])), d = conNombres(datos), frase = normaliza(pregunta)
+  const una = encuentra(frase, datos.obras, o => o.titulo), iguales = una ? datos.obras.filter(o => normaliza(o.titulo) === normaliza(una.titulo)) : []
+  if (iguales.length < 2) return contesta(pregunta, d, titulos)
+  // El mismo título en varias ediciones: la que se nombra o, si no se dice, todas
+  const dichas = iguales.filter(o => nombrada(frase, o)), van = dichas.length ? dichas : iguales
+  const rs = van.map(o => contesta(pregunta, { ...d, obras: d.obras.filter(x => x.id === o.id || !iguales.some(i => i.id === x.id)) }, titulos))
+  // Un pedido mira toda la colección, no un solo cómic
+  if (rs[0].pedido) return contesta(pregunta, d, titulos)
+  return rs.length === 1 ? rs[0] : { ...rs[0], texto: [...new Set(rs.map(r => r.texto))].join(' '), sitio: undefined }
+}
+
+function contesta(pregunta: string, d: Datos, titulos: Map<string, string>): Respuesta {
+  const titulo = (o: Obra) => titulos.get(o.id) ?? o.titulo
   const p = normaliza(pregunta)
   if (!p) return { texto: 'Pregúntame dónde está un cómic, qué te falta o qué pedir este mes.' }
   if (!d.obras.length) return { texto: 'Todavía no tienes cómics apuntados. Añade el primero y te ayudo a encontrarlo.' }
@@ -67,8 +81,8 @@ export function responde(pregunta: string, d: Datos): Respuesta {
   const dinero = p.match(/(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:euros?|eur|€|pavos)/)
   const sinDinero = dinero ? p.replace(dinero[0], ' ') : p
   const sitio = encuentra(sinDinero, d.sitios, s => s.nombre)
-  const obra = encuentra(sinDinero, d.obras, o => o.titulo)
-  const resto = obra ? normaliza(obra.titulo).split(' ').reduce((s, w) => s.replace(new RegExp(`\\b${w}\\b`), ' '), sinDinero) : sinDinero
+  const obra = encuentra(sinDinero, d.obras, titulo)
+  const resto = obra ? normaliza(`${titulo(obra)} ${obra.edicion ?? ''}`).split(' ').reduce((s, w) => s.replace(new RegExp(`\\b${w}\\b`), ' '), sinDinero) : sinDinero
   const num = resto.match(/\b(\d{1,4})\b/)
   const numero = num ? +num[1] : undefined
 
@@ -93,6 +107,11 @@ export function responde(pregunta: string, d: Datos): Respuesta {
   if (/\bcuant/.test(p)) {
     if (sitio && !obra) return queHay(sitio, d)
     if (obra) return { texto: `${obra.titulo}: ${estadoDe(obra, d.tomos).texto.toLowerCase()}.`, obra }
+    const f = LISTA_FORMATOS.find(x => FORMATOS[x].dicho.test(p))
+    if (f) {
+      const de = new Set(d.obras.filter(o => o.formato === f).map(o => o.id)), k = d.tomos.filter(t => t.loTengo && de.has(t.obraId)).length
+      return { texto: k ? `En ${FORMATOS[f].nombre.toLowerCase()} tienes ${plural(k, 'cómic', 'cómics')}.` : `No me consta ninguno en ${FORMATOS[f].nombre.toLowerCase()}. El formato se pone en Editar.` }
+    }
     const n = d.tomos.filter(t => t.loTengo).length
     return { texto: `Tienes ${plural(n, 'cómic', 'cómics')} de ${plural(d.obras.filter(o => tengo(o, d.tomos).length).length, 'título', 'títulos')}, repartidos en ${plural(d.sitios.length, 'sitio', 'sitios')}.` }
   }

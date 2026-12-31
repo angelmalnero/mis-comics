@@ -4,6 +4,8 @@ export const DEMO = !!import.meta.env.VITE_DEMO
 /** Qué parte de la imagen se ve en los lomos. Lo explica `encuadre.ts`. */
 export type Encuadre = { x: number; y: number; zoom: number; /** alto partido por ancho de la imagen */ forma: number }
 
+export type Formato = 'grapa' | 'fina' | 'blanda' | 'dura' | 'omnibus'
+
 export type Obra = {
   id: string
   titulo: string
@@ -13,6 +15,10 @@ export type Obra = {
   total: number | null
   autores: string
   editorial: string
+  /** Sin él, no se sabe */
+  formato?: Formato
+  /** Marvel Deluxe, Must-Have… Las conocidas están en `formatos.ts`, pero vale cualquiera */
+  edicion?: string
   color: string
   portada?: string
   /** Imagen apaisada para el dibujo de los lomos. Sin ella se usa la portada. */

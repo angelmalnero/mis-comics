@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { cargaEjemplo } from '../lib/ejemplo'
 import { cuantos, estadoDe, faltan, trozo, vistaLomos } from '../lib/faltan'
+import { FORMATOS, LISTA_FORMATOS, describe, pasaFiltro } from '../lib/formatos'
 import { normaliza, rangos } from '../lib/texto'
 import type { Datos, Obra } from '../lib/tipos'
 import { Libro } from '../piezas/base'
@@ -13,12 +14,14 @@ let yaEntro = false
 
 export function Coleccion({ d }: { d: Datos }) {
   const [f, ponF] = useState<(typeof FILTROS)[number][0]>('todo')
+  const [formato, ponFormato] = useState('')
+  const ediciones = [...new Set(d.obras.map(o => o.edicion).filter((x): x is string => !!x))].sort(), formatos = LISTA_FORMATOS.filter(x => d.obras.some(o => o.formato === x))
   const [q, ponQ] = useState('')
   const [entra] = useState(() => { const e = !yaEntro; yaEntro = true; return e })
   const destacada = useMemo(() => d.obras.find(o => o.tipo === 'serie' && faltan(o, d.tomos).length), [d])
   const pasa = (o: Obra) =>
     (f === 'todo' || (f === 'series' && o.tipo === 'serie') || (f === 'unicos' && o.tipo === 'unico') || (f === 'completas' && o.tipo === 'serie' && o.total !== null && !faltan(o, d.tomos).length)) &&
-    normaliza(`${o.titulo} ${o.autores} ${o.editorial}`).includes(normaliza(q))
+    pasaFiltro(o, formato) && normaliza(`${o.titulo} ${describe(o)} ${o.autores} ${o.editorial}`).includes(normaliza(q))
   const lista = d.obras.filter(pasa)
 
   if (!d.obras.length) return <Vacia />
@@ -43,6 +46,11 @@ export function Coleccion({ d }: { d: Datos }) {
       <div className="ancho">
         <div className="filtros">
           {FILTROS.map(([k, t]) => <button key={k} aria-pressed={f === k} onClick={() => ponF(k)}>{t}</button>)}
+          {!!(formatos.length + ediciones.length || formato) && <select aria-label="Formato" value={formato} onChange={e => ponFormato(e.target.value)}>
+            <option value="">Cualquier formato</option>{formatos.map(x => <option key={x} value={x}>{FORMATOS[x].nombre}</option>)}
+            {!!ediciones.length && <optgroup label="Ediciones">{ediciones.map(x => <option key={x} value={'e:' + x}>{x}</option>)}</optgroup>}
+            {d.obras.some(o => !o.formato) && <option value="sin">Sin formato apuntado</option>}
+          </select>}
           <input type="search" aria-label="Buscar en mi colección" placeholder="Buscar" value={q} onChange={e => ponQ(e.target.value)} />
         </div>
       </div>
@@ -51,14 +59,14 @@ export function Coleccion({ d }: { d: Datos }) {
           const e = estadoDe(o, d.tomos)
           return (
             <a key={o.id} className="puesto" href={`#/obra/${o.id}`}>
-              <div className="plibro"><Libro obra={o} grosor={10 + Math.min(18, cuantos(o, d.tomos))} /></div>
+              <div className="plibro"><Libro obra={o} grosor={o.formato ? 18 : 10 + Math.min(18, cuantos(o, d.tomos))} /></div>
               <div className="balda" aria-hidden="true" />
-              <strong>{o.titulo}</strong><span className={e.pendiente ? 'pendiente' : ''}>{e.texto}</span>
+              <strong>{o.titulo}</strong>{describe(o) && <span>{describe(o)}</span>}<span className={e.pendiente ? 'pendiente' : ''}>{e.texto}</span>
             </a>
           )
         })}
       </div></div>
-      {!lista.length && <p className="ancho aviso">{q ? 'No tienes ningún cómic con ese nombre.' : 'Aquí todavía no hay nada.'}</p>}
+      {!lista.length && <p className="ancho aviso">{q ? 'No tienes ningún cómic con ese nombre.' : formato ? 'No tienes ninguno así.' : 'Aquí todavía no hay nada.'}</p>}
     </main>
   )
 }

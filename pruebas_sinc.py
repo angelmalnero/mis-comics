@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     # Alta en el móvil, con portada y caja; en el ordenador aparece sola, sin tocar nada
     movil.goto(URL + '#/anadir')
     movil.get_by_placeholder('Absolute Martian Manhunter').fill('Absolute Martian Manhunter'); movil.get_by_placeholder('1-6, 8').fill('1-3')
-    movil.get_by_placeholder('No lo sé').fill('6')
+    movil.get_by_placeholder('No lo sé').fill('6'); movil.locator('label:has-text("Formato") select').select_option('grapa')
     movil.locator('label:has-text("¿Dónde lo guardas?") select').select_option('+'); movil.locator('dialog input[placeholder^="Trastero"]').fill('trastero'); movil.locator('dialog').get_by_text('Crear', exact=True).click()
     expect(movil.locator('dialog')).to_have_count(0); movil.get_by_text('Guardar en mi colección').click(); expect(movil.locator('.etitulo h1')).to_have_text('Absolute Martian Manhunter')
     movil.set_input_files('.bajolomos input[type=file]', files=[{'name': f'{n}.webp', 'mimeType': 'image/webp', 'buffer': open(f'src/ejemplo/faro-{n}.webp', 'rb').read()} for n in (1, 2)]); movil.get_by_text('Guardar 2 portadas').click(); expect(movil.locator('dialog')).to_have_count(0)
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     movil.wait_for_timeout(4500); assert abs(ampliado(movil) - 1.5625) < .01, ampliado(movil)
     ficha = movil.url.split('#')[1]
     pc.get_by_role('button', name='Sincronizar ahora').click(); pc.wait_for_timeout(800)
-    pc.goto(URL + '#' + ficha); expect(pc.locator('.etitulo h1')).to_have_text('Absolute Martian Manhunter'); expect(pc.locator('.lista li').first).to_contain_text('Caja 1'); expect(pc.locator('.tramo .sep h2').first).to_have_text('3 de 6')
+    pc.goto(URL + '#' + ficha); expect(pc.locator('.etitulo h1')).to_have_text('Absolute Martian Manhunter'); expect(pc.locator('.etitulo')).to_contain_text('Grapa'); expect(pc.locator('.lista li').first).to_contain_text('Caja 1'); expect(pc.locator('.tramo .sep h2').first).to_have_text('3 de 6')
     expect(pc.locator('.carrusel img.portada')).to_have_count(2); assert abs(ampliado(pc) - 1.5625) < .01, ampliado(pc)
     print('del móvil al ordenador, con sus portadas y su encuadre: bien')
     # Un cambio en el ordenador sube solo a los 3 s y llega al móvil en su siguiente vuelta (cada minuto)
