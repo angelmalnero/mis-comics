@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { cargaEjemplo } from '../lib/ejemplo'
-import { cuantos, estadoDe, faltan } from '../lib/faltan'
+import { cuantos, estadoDe, faltan, trozo, vistaLomos } from '../lib/faltan'
 import { normaliza, rangos } from '../lib/texto'
 import type { Datos, Obra } from '../lib/tipos'
 import { Libro } from '../piezas/base'
+import { Frentes } from '../piezas/Frentes'
 import { Lomos } from '../piezas/Lomos'
 import { Mascota } from '../piezas/Mascota'
 
@@ -32,7 +33,7 @@ export function Coleccion({ d }: { d: Datos }) {
               <a className="destacada" href={`#/obra/${destacada.id}`}>
                 <div className="dlibro"><Libro obra={destacada} giro={28} grosor={22} /></div>
                 <div className="dtexto"><h2>{destacada.titulo}</h2><p>{estadoDe(destacada, d.tomos).texto.split(',')[0]}.<br />Te {fal.length === 1 ? 'falta el' : 'faltan'} {rangos(fal)}.</p></div>
-                <div className="dlomos"><Lomos obra={destacada} total={cuantos(destacada, d.tomos)} tomos={t} entra={entra} /></div>
+                <div className="dlomos">{vistaLomos(destacada) === 'dibujo' ? <Lomos obra={destacada} total={cuantos(destacada, d.tomos)} tomos={t} entra={entra} /> : <Frentes obra={destacada} numeros={trozo(cuantos(destacada, d.tomos), fal[0])} tomos={t} />}</div>
               </a>
             )
           })()}

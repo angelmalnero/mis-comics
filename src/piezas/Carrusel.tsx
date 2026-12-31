@@ -3,11 +3,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Obra, Tomo } from '../lib/tipos'
 import { Portada } from './base'
 
-type P = { obra: Obra; total: number; tomos: Map<number, Tomo>; foco: number; alFoco: (n: number) => void; nuevo?: number }
+type P = { obra: Obra; total: number; tomos: Map<number, Tomo>; foco: number; siguiente?: number; alFoco: (n: number) => void; nuevo?: number }
 const VENTANA = 6
 
 /** Carrusel 3D de tomos. Mientras se arrastra se mueven las capas a mano, sin pasar por React. */
-export function Carrusel({ obra, total, tomos, foco, alFoco, nuevo }: P) {
+export function Carrusel({ obra, total, tomos, foco, siguiente, alFoco, nuevo }: P) {
   const caja = useRef<HTMLDivElement>(null)
   const pos = useMotionValue(foco - 1)
   const capas = useRef(new Map<number, HTMLElement>())
@@ -74,11 +74,11 @@ export function Carrusel({ obra, total, tomos, foco, alFoco, nuevo }: P) {
         const n = i + 1, t = tomos.get(n), si = !!t?.loTengo
         return (
           <button key={i} ref={el => { if (el) capas.current.set(i, el); else capas.current.delete(i) }} className="tomo3d" tabIndex={n === foco ? 0 : -1}
-            aria-label={`${obra.tipo === 'unico' ? obra.titulo : `Tomo ${n}`}, ${si ? 'lo tienes' : 'te falta'}`} onClick={() => alFoco(n)} style={{ '--c': obra.color } as React.CSSProperties}>
+            aria-label={`${obra.tipo === 'unico' ? obra.titulo : `Tomo ${n}`}, ${si ? 'lo tienes' : n === siguiente ? 'el siguiente' : 'te falta'}`} onClick={() => alFoco(n)} style={{ '--c': obra.color } as React.CSSProperties}>
             {si ? (
               <span className={'cuerpo' + (nuevo === n ? ' cae' : '')}><i className="hojas" /><i className="lomo" /><span className="frente"><Portada obra={obra} numero={n} src={t?.portada} /><i className="velo" /></span></span>
             ) : (
-              <span className="hueco"><b>{n}</b>Te falta</span>
+              <span className="hueco"><b>{n}</b>{n === siguiente ? 'El siguiente' : 'Te falta'}</span>
             )}
           </button>
         )

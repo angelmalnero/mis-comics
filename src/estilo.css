@@ -64,6 +64,13 @@ main { padding-bottom: calc(var(--menu) + 24px); min-height: 100vh }
 .lomito.entra { animation: entra .55s cubic-bezier(.3, .8, .4, 1) backwards }
 @keyframes entra { from { transform: translateY(-130%) rotate(-5deg) } 60% { transform: translateY(3%) rotate(1deg) } }
 
+.frentes { list-style: none; margin: 0 -20px; padding: 8px 20px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 16px 9px; overflow-x: clip } .frentes li { position: relative }
+.frentes button { display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: 4px; transition: transform .2s } .frentes button.foco { transform: translateY(-7px) }
+.frentes .portada { border-radius: 2px } .frentes .de { display: block } .frentes .de.cae { animation: cae .6s cubic-bezier(.3, .8, .4, 1) }
+.sitiolibre { display: grid; place-items: center; aspect-ratio: 2/3; border: 2px dashed rgba(255, 246, 228, .5); border-radius: 4px; background: rgba(0, 0, 0, .28); font: 400 24px/1 var(--titulo) }
+.frentes li .balda { display: block; margin: 0 -2000px } .dlomos .frentes li .balda { display: none } .dlomos .frentes { margin: 0; padding: 0; grid-template-columns: repeat(6, 1fr) }
+
+.hojadentro form { display: grid; gap: 16px }
 .escena { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 22px; overflow-x: clip }
 .etitulo { flex: 1; text-align: center } .etitulo h1 { font-size: 25px } .etitulo p { font-size: 15px }
 .carrusel { position: relative; height: calc(min(284px, 55vw) * 1.5 + 74px); margin-top: 6px; perspective: 1200px; touch-action: pan-y; user-select: none; cursor: grab } .carrusel:active { cursor: grabbing }
@@ -144,6 +151,7 @@ input[type=checkbox] { width: 26px; min-height: 26px; height: 26px; margin: 0; a
   .destacada { grid-template-columns: 178px 190px 1fr; gap: 34px } .destacada h2 { font-size: 33px } .dlomos { grid-column: auto }
   .filtros { margin: 0 } .filtros input { margin-left: auto; flex-basis: 280px }
   .rejilla { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); padding-inline: 20px } .puesto { padding-top: 36px; font-size: 19px } .puesto .plibro { padding: 0 34px } .puesto .balda { height: 17px; margin: 0 -1000px 14px; margin-right: -2000px } .puesto > span { font-size: 16px }
+  .frentes { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 22px 14px } .sitiolibre { font-size: 36px }
   .etitulo h1 { font-size: 44px } .flecha { display: grid } .acciones { justify-content: center; gap: 36px }
   .hoja { margin: auto; border: 3px solid var(--papel); border-radius: 8px } .faltan { grid-template-columns: 130px 1fr; padding-top: 40px } .sitios { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 34px }
   .unsitio { grid-template-columns: 420px 1fr; gap: 56px } .charla { padding-bottom: 110px } .escribe { bottom: 0 } .compra { grid-template-columns: 80px 1fr auto }

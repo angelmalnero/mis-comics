@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estadoDe, faltan } from './faltan'
+import { estadoDe, faltan, siguiente, trozo, vistaLomos } from './faltan'
 import { preparaPedido } from './pedido'
 import { responde } from './preguntas'
 import { encuentra, leePrecio, leeRangos, rangos } from './texto'
@@ -19,6 +19,16 @@ const d: Datos = {
   sitios: [sitio('c1', 'Caja 1', 'trastero'), sitio('c2', 'Caja 2'), sitio('e1', 'Estantería 1')],
 }
 
+describe('series que siguen saliendo', () => {
+  const sin = obra('x', 'X', null, { estado: 'abierta' })
+  it('siempre hay un hueco para el siguiente, aunque no se sepa el total', () => { expect(siguiente(sin, [])).toBe(1); expect(siguiente(sin, tomos('x', [1, 2, 7]))).toBe(8); expect(siguiente({ ...sin, estado: 'cerrada' }, tomos('x', [1]))).toBe(2) })
+  it('con total, solo cuando estás al día', () => { const o = { ...sin, total: 3 }; expect(siguiente(o, tomos('x', [1, 2]))).toBeUndefined(); expect(siguiente(o, tomos('x', [1, 2, 3]))).toBe(4) })
+  it('ni en las acabadas ni en los tomos únicos', () => { expect(siguiente({ ...sin, total: 2, estado: 'cerrada' }, tomos('x', [1, 2]))).toBeUndefined(); expect(siguiente(obra('x', 'X', 1, { tipo: 'unico', estado: 'abierta' }), tomos('x', [1]))).toBeUndefined(); expect(siguiente(sin, tomos('x', [999]))).toBeUndefined() })
+})
+describe('la estantería de la serie', () => {
+  it('cada tomo con su portada, salvo que ya hubiera un dibujo', () => { const o = obra('x', 'X', 3), encuadre = { x: 0.5, y: 0.5, zoom: 1, forma: 1 }; expect(vistaLomos(o)).toBe('portadas'); expect(vistaLomos({ ...o, panorama: 'p' })).toBe('dibujo'); expect(vistaLomos({ ...o, encuadre })).toBe('dibujo'); expect(vistaLomos({ ...o, encuadre, lomos: 'portadas' })).toBe('portadas') })
+  it('el trozo enseña el que falta sin pasarse', () => { expect(trozo(3, 2)).toEqual([1, 2, 3]); expect(trozo(20, 1)).toEqual([1, 2, 3, 4, 5, 6]); expect(trozo(20, 10)).toEqual([7, 8, 9, 10, 11, 12]); expect(trozo(20, 20)).toEqual([15, 16, 17, 18, 19, 20]) })
+})
 describe('qué falta', () => {
   it('huecos en medio', () => expect(faltan(d.obras[0], d.tomos)).toEqual([4, 6]))
   it('sin ningún tomo', () => expect(faltan(obra('x', 'X', 3), [])).toEqual([1, 2, 3]))

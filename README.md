@@ -4,10 +4,11 @@ Mi colección de cómics: qué tengo, qué me falta y en qué caja está.
 
 <p><img src="docs/coleccion.png" width="230" alt="La estantería con los cómics"> <img src="docs/carrusel.png" width="230" alt="Carrusel de tomos de una serie"> <img src="docs/almacen.png" width="230" alt="Cajas y estanterías"> <img src="docs/tomo.png" width="230" alt="Tomo dice dónde está un cómic"></p>
 
-- **Colección:** series y tomos únicos, con carrusel 3D y un dibujo en los lomos que se completa con la serie.
+- **Colección:** series y tomos únicos, con carrusel 3D y una estantería donde cada número enseña su portada.
+- **Series que siguen saliendo:** siempre hay un hueco para el siguiente, y «Añadir números» apunta muchos de golpe. No hace falta saber cuántos serán.
 - **Portadas:** en la ficha de una serie, «Poner varias portadas» reparte las fotos entre los tomos. Si el archivo se llama «Faro Norte 03.jpg», propone el 3; si no, va por orden. Antes de guardar se puede cambiar.
 - **Portadas por ISBN:** «Buscar portadas por ISBN» mira en [Open Library](https://openlibrary.org) todos los tomos de la serie que no la tienen y enseña lo que encuentra antes de guardar. No las tiene todas, y las grapas no llevan ISBN.
-- **Dibujo de los lomos:** «Encuadrar el dibujo» deja moverlo y ampliarlo con el dedo, el ratón o el teclado (flechas, más y menos).
+- **Dibujo de los lomos:** «Ver los lomos» cambia las portadas por un solo dibujo que se completa con la serie. «Encuadrar el dibujo» deja moverlo y ampliarlo con el dedo, el ratón o el teclado (flechas, más y menos).
 - **Almacén:** estanterías, vitrinas y cajas de cartón. Cada tomo sabe dónde está.
 - **Tomo:** una caja de cartón a la que preguntar «¿dónde está…?», «¿qué me falta?» o «¿qué pido con 30 euros?». Funciona sin conexión y no usa ningún servicio de IA.
 - **Me faltan y pedido del mes:** elige lo mejor que se puede comprar con un presupuesto.
