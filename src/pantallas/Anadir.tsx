@@ -3,17 +3,19 @@ import { cambiaTomos, db, nuevoId } from '../lib/db'
 import { dondeEsta, faltan } from '../lib/faltan'
 import { COLORES, colorDe, encoge } from '../lib/imagen'
 import { buscaIsbn, isbnValido, limpiaIsbn } from '../lib/libros'
-import { leePrecio, leeRangos, normaliza } from '../lib/texto'
-import { DEMO, type Datos, type Obra } from '../lib/tipos'
+import { adivina, describe, laMisma, mismoTitulo } from '../lib/formatos'
+import { leePrecio, leeRangos } from '../lib/texto'
+import { DEMO, type Datos, type Formato, type Obra } from '../lib/tipos'
 import { Cabeza, Hoja, ir } from '../piezas/base'
+import { Edicion } from '../piezas/Edicion'
 import { EditaSitio } from './Almacen'
 import { Foto, Tipo } from './Ficha'
 
-const VACIO = { titulo: '', tipo: 'serie' as Obra['tipo'], total: '', abierta: true, tengo: '', precio: '', autores: '', editorial: '', portada: undefined as string | undefined, sitioId: '', isbn: '' }
+const VACIO = { titulo: '', tipo: 'serie' as Obra['tipo'], total: '', abierta: true, tengo: '', precio: '', autores: '', editorial: '', portada: undefined as string | undefined, sitioId: '', isbn: '', formato: undefined as Formato | undefined, edicion: undefined as string | undefined, /** la que se elige a mano si hay varias con ese título */ destino: '' }
 
 export function Anadir({ d }: { d: Datos }) {
   const [v, pon] = useState(VACIO), [mal, ponMal] = useState(''), [aviso, ponAviso] = useState(''), [escanea, ponEscanea] = useState(false), [busca, ponBusca] = useState(false), [crea, ponCrea] = useState(false)
-  const igual = v.titulo.trim() ? d.obras.find(o => normaliza(o.titulo) === normaliza(v.titulo)) : undefined
+  const iguales = mismoTitulo(d.obras, v.titulo), igual = v.destino === '+' ? undefined : iguales.find(o => o.id === v.destino) ?? laMisma(iguales, v)
   const unico = v.tipo === 'unico'
 
   const conIsbn = async (crudo: string) => {
@@ -29,8 +31,8 @@ export function Anadir({ d }: { d: Datos }) {
     if (h?.portada) try { portada = await encoge(await (await fetch(h.portada)).blob()) } catch { /* sin portada, se puede poner a mano */ }
     ponBusca(false)
     if (!h) return ponAviso('No lo encuentro en las bases abiertas. Escríbelo tú y guardo el código para la próxima.')
-    const conocida = d.obras.find(o => normaliza(o.titulo) === normaliza(h.titulo))
-    pon(x => ({ ...x, titulo: h.titulo, autores: h.autores, editorial: h.editorial, portada, tipo: conocida?.tipo ?? (h.numero ? 'serie' : 'unico'), tengo: h.numero ? String(h.numero) : x.tengo }))
+    const ed = adivina(h.titulo), conocida = laMisma(mismoTitulo(d.obras, h.titulo), ed)
+    pon(x => ({ ...x, titulo: h.titulo, autores: h.autores, editorial: h.editorial, portada, ...ed, destino: '', tipo: conocida?.tipo ?? (h.numero ? 'serie' : 'unico'), tengo: h.numero ? String(h.numero) : x.tengo }))
     if (conocida && h.numero) {
       const f = faltan(conocida, d.tomos)
       ponAviso(f.includes(h.numero) ? `Es uno de los que te faltan. Después te quedarán ${f.length - 1}.` : 'Encontrado. Repasa los datos y guarda.')
@@ -46,7 +48,9 @@ export function Anadir({ d }: { d: Datos }) {
     if (precio === null) return ponMal('Escribe el precio así: 3,30')
     if (igual && !n.length) return ponMal(`Ya tienes ${igual.titulo} apuntada. Di qué tomos añades.`)
     const id = igual?.id ?? nuevoId()
-    if (!igual) await db.obras.add({ id, titulo: v.titulo.trim(), tipo: v.tipo, estado: !unico && v.abierta ? 'abierta' : 'cerrada', total, autores: v.autores.trim(), editorial: v.editorial.trim(), precio, portada: v.portada, color: v.portada ? await colorDe(v.portada) : COLORES[d.obras.length % COLORES.length], creado: Date.now(), tocado: Date.now() })
+    if (!igual) await db.obras.add({ id, titulo: v.titulo.trim(), formato: v.formato, edicion: v.edicion?.trim() || undefined, tipo: v.tipo, estado: !unico && v.abierta ? 'abierta' : 'cerrada', total, autores: v.autores.trim(), editorial: v.editorial.trim(), precio, portada: v.portada, color: v.portada ? await colorDe(v.portada) : COLORES[d.obras.length % COLORES.length], creado: Date.now(), tocado: Date.now() })
+    // Si no se sabía su edición, ahora sí
+    else if ((v.formato && !igual.formato) || (v.edicion && !igual.edicion)) await db.obras.update(id, { formato: igual.formato ?? v.formato, edicion: igual.edicion ?? (v.edicion?.trim() || undefined) })
     if (n.length) {
       const sitioId = v.sitioId || (igual && dondeEsta(igual, d).find(g => g.sitio)?.sitio?.id) || undefined
       await cambiaTomos(id, n, { loTengo: true, sitioId })
@@ -62,7 +66,9 @@ export function Anadir({ d }: { d: Datos }) {
       <form className="ancho formulario" onSubmit={e => { e.preventDefault(); guarda() }}>
         {!DEMO && <div className="isbn"><label>ISBN, si lo tienes a mano<input inputMode="numeric" value={v.isbn} onChange={e => pon({ ...v, isbn: e.target.value })} /></label><button type="button" className="borde" disabled={!v.isbn || busca} onClick={() => conIsbn(v.isbn)}>Buscar</button></div>}
         {aviso && <p className="nota2" role="status">{aviso}</p>}
-        <label>Título<input value={v.titulo} onChange={e => pon({ ...v, titulo: e.target.value })} placeholder="Absolute Martian Manhunter" /></label>
+        <label>Título<input value={v.titulo} onChange={e => pon({ ...v, titulo: e.target.value, destino: '' })} placeholder="Absolute Martian Manhunter" /></label>
+        <Edicion valor={v} pon={x => pon(y => ({ ...y, ...x, destino: '' }))} />
+        {!!iguales.length && <label>Ya tienes ese título. ¿Dónde lo apunto?<select value={igual?.id ?? '+'} onChange={e => pon({ ...v, destino: e.target.value })}>{iguales.map(o => <option key={o.id} value={o.id}>En {o.titulo}{describe(o) ? ` (${describe(o).toLowerCase()})` : ''}</option>)}<option value="+">Es otra edición, aparte</option></select></label>}
         {igual ? <p className="nota2">Ya la tienes. Los tomos que pongas se añaden a ella.</p> : <Tipo valor={v.tipo} pon={tipo => pon({ ...v, tipo })} />}
         {!unico && <label>¿Qué tomos tienes?<input value={v.tengo} onChange={e => pon({ ...v, tengo: e.target.value })} placeholder="1-6, 8" /></label>}
         {!igual && !unico && <div className="dos"><label>Tomos en total<input inputMode="numeric" placeholder="No lo sé" value={v.total} onChange={e => pon({ ...v, total: e.target.value })} /></label><label>¿Sigue saliendo?<select value={v.abierta ? 's' : 'n'} onChange={e => pon({ ...v, abierta: e.target.value === 's' })}><option value="s">Sí</option><option value="n">No, está acabada</option></select></label></div>}

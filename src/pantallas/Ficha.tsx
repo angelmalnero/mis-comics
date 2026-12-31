@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { borraObra, cambiaTomos, db } from '../lib/db'
 import { cuantos, dondeEsta, estadoDe, faltan, sigueSaliendo, siguiente, tengo, vistaLomos } from '../lib/faltan'
+import { describe } from '../lib/formatos'
 import { trasPortada } from '../lib/encuadre'
 import { colorDe, encoge } from '../lib/imagen'
 import { sinPortada } from '../lib/libros'
@@ -8,6 +9,7 @@ import { euros, leePrecio, leeRangos, rangos } from '../lib/texto'
 import { DEMO, type Datos, type Obra, type Tomo } from '../lib/tipos'
 import { Cabeza, Hoja, atras } from '../piezas/base'
 import { Carrusel } from '../piezas/Carrusel'
+import { Edicion } from '../piezas/Edicion'
 import { Encuadrar } from '../piezas/Encuadrar'
 import { Frentes } from '../piezas/Frentes'
 import { Lomos } from '../piezas/Lomos'
@@ -47,7 +49,7 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
       <section className="escena" style={{ background: obra.color }}>
         <div className="ancho fila">
           <button className="volver" aria-label="Volver" onClick={() => atras()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-          <div className="etitulo"><h1>{obra.titulo}</h1><p>{[obra.autores, obra.editorial].filter(Boolean).join(', ')}</p></div>
+          <div className="etitulo"><h1>{obra.titulo}</h1><p>{[obra.autores, obra.editorial].filter(Boolean).join(', ')}</p>{describe(obra) && <p><b>{describe(obra)}</b></p>}</div>
           <button className="plano" onClick={() => ponHoja('editar')}>Editar</button>
         </div>
         <Carrusel obra={obra} total={total} tomos={tomos} foco={f} siguiente={sig} alFoco={x => { ponFoco(x); ponNuevo(undefined) }} nuevo={nuevo} />
@@ -69,7 +71,7 @@ function Dentro({ d, obra, n }: { d: Datos; obra: Obra; n?: number }) {
           <div className="ancho botones bajolomos">
             {sigueSaliendo(obra) && <button className="borde" onClick={() => ponHoja('varios')}>Añadir números</button>}
             <label className="borde foto">Poner varias portadas<input type="file" accept="image/*" multiple onChange={e => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) ponFotos(l) }} /></label>
-            {!DEMO && !!sinPortada(obra, d.tomos).length && <button className="borde" onClick={() => ponBusca(true)}>Buscar portadas por ISBN</button>}
+            {!DEMO && obra.formato !== 'grapa' && !!sinPortada(obra, d.tomos).length && <button className="borde" onClick={() => ponBusca(true)}>Buscar portadas por ISBN</button>}
             {vista === 'dibujo' && <button className="borde" onClick={() => ponEncuadra(true)}>Encuadrar el dibujo</button>}
             {imagen && <button className="borde" onClick={() => db.obras.update(obra.id, { lomos: vista === 'dibujo' ? 'portadas' : 'dibujo' })}>{vista === 'dibujo' ? 'Ver cada portada' : 'Ver los lomos'}</button>}
             {fal.length > 1 && <button className="enlace" onClick={() => ponHoja('todos')}>Los tengo todos</button>}
@@ -159,12 +161,13 @@ function Editar({ obra, mios, cierra }: { obra: Obra; mios: number[]; cierra: ()
     if (n !== null && (!Number.isInteger(n) || n < 1 || n > 999)) return ponMal('El total de tomos tiene que ser un número entre 1 y 999.')
     if (n !== null && n < max) return ponMal(`Tienes el tomo ${max}. Quítalo antes de poner un total de ${n}.`)
     if (p === null) return ponMal('Escribe el precio así: 3,30')
-    await db.obras.update(obra.id, { titulo: v.titulo.trim(), autores: v.autores.trim(), editorial: v.editorial.trim(), tipo: v.tipo, estado: v.estado, total: n, precio: p, portada: v.portada, encuadre: trasPortada(obra, v.portada), color: v.color, tocado: Date.now() })
+    await db.obras.update(obra.id, { titulo: v.titulo.trim(), autores: v.autores.trim(), editorial: v.editorial.trim(), formato: v.formato, edicion: v.edicion?.trim() || undefined, tipo: v.tipo, estado: v.estado, total: n, precio: p, portada: v.portada, encuadre: trasPortada(obra, v.portada), color: v.color, tocado: Date.now() })
     cierra()
   }
   return (
     <Hoja titulo="Editar" cierra={cierra}>
       <label>Título<input value={v.titulo} onChange={e => pon({ ...v, titulo: e.target.value })} /></label>
+      <Edicion valor={v} pon={x => pon({ ...v, ...x })} />
       <Tipo valor={v.tipo} pon={tipo => pon({ ...v, tipo })} />
       {!unico && <div className="dos"><label>Tomos en total<input inputMode="numeric" placeholder="No lo sé" value={total} onChange={e => ponTotal(e.target.value)} /></label><label>¿Sigue saliendo?<select value={v.estado} onChange={e => pon({ ...v, estado: e.target.value as Obra['estado'] })}><option value="abierta">Sí</option><option value="cerrada">No, está acabada</option></select></label></div>}
       <label>{unico ? 'Precio' : 'Lo que cuesta un tomo'}<input inputMode="decimal" placeholder="3,30" value={precio} onChange={e => ponPrecio(e.target.value)} /></label>

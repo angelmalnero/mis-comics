@@ -1,5 +1,5 @@
 import { db } from './db'
-import { idTomo, type Obra, type Sitio, type Tomo } from './tipos'
+import { idTomo, type Formato, type Obra, type Sitio, type Tomo } from './tipos'
 
 const imagenes = import.meta.glob('../ejemplo/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 
@@ -10,6 +10,8 @@ async function enDatos(url: string) {
   return new Promise<string>((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = mal; r.readAsDataURL(b) })
 }
 const hasta = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
+
+const FORMATO: Record<string, Formato> = { faro: 'blanda', gatos: 'dura', cobalto: 'grapa', noche: 'grapa', dragon: 'fina', marea: 'omnibus', hilos: 'dura', sidra: 'blanda' }
 
 /** Colección inventada para ver la app funcionando. Se quita entera desde Ajustes. */
 export async function cargaEjemplo() {
@@ -33,7 +35,7 @@ export async function cargaEjemplo() {
     ['sidra', 'Planeta Sidra', 'sidra', 1, [1], 'ej-e1', '#2a6b37', 'Pelayo Solís', 'Marejada', 1800, 'cerrada'],
   ]
   const obras: Obra[] = lista.map(([id, titulo, por, total, , , color, autores, editorial, precio, estado], i) => ({
-    id: 'ej-' + id, titulo, tipo: total === 1 ? 'unico' : 'serie', estado, total, autores, editorial, color, precio, portada: img(por),
+    id: 'ej-' + id, titulo, tipo: total === 1 ? 'unico' : 'serie', estado, total, autores, editorial, color, precio, portada: img(por), formato: FORMATO[id],
     ...(id === 'faro' ? { panorama: img('faro-lomos') } : {}), creado: t - i, tocado: t - i, ejemplo: true,
   }))
   const tomos: Tomo[] = lista.flatMap(([id, , , total, mios, sitioId]) => hasta(total).filter(n => mios.includes(n) || id === 'faro').map(numero => ({

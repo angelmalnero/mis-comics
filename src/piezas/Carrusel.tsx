@@ -1,5 +1,6 @@
 import { animate, useMotionValue } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { grosor } from '../lib/formatos'
 import type { Obra, Tomo } from '../lib/tipos'
 import { Portada } from './base'
 
@@ -74,7 +75,7 @@ export function Carrusel({ obra, total, tomos, foco, siguiente, alFoco, nuevo }:
         const n = i + 1, t = tomos.get(n), si = !!t?.loTengo
         return (
           <button key={i} ref={el => { if (el) capas.current.set(i, el); else capas.current.delete(i) }} className="tomo3d" tabIndex={n === foco ? 0 : -1}
-            aria-label={`${obra.tipo === 'unico' ? obra.titulo : `Tomo ${n}`}, ${si ? 'lo tienes' : n === siguiente ? 'el siguiente' : 'te falta'}`} onClick={() => alFoco(n)} style={{ '--c': obra.color } as React.CSSProperties}>
+            aria-label={`${obra.tipo === 'unico' ? obra.titulo : `Tomo ${n}`}, ${si ? 'lo tienes' : n === siguiente ? 'el siguiente' : 'te falta'}`} onClick={() => alFoco(n)} style={{ '--c': obra.color, '--g': `${grosor(obra, 24)}px` } as React.CSSProperties}>
             {si ? (
               <span className={'cuerpo' + (nuevo === n ? ' cae' : '')}><i className="hojas" /><i className="lomo" /><span className="frente"><Portada obra={obra} numero={n} src={t?.portada} /><i className="velo" /></span></span>
             ) : (

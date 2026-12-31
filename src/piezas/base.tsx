@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { grosor as mide } from '../lib/formatos'
 import type { Obra } from '../lib/tipos'
 
 export const ir = (r: string) => { location.hash = '#/' + r }
@@ -24,7 +25,7 @@ export function Portada({ obra, src, numero }: { obra: Obra; src?: string; numer
 
 export function Libro({ obra, giro = 24, grosor = 16, numero, src }: { obra: Obra; giro?: number; grosor?: number; numero?: number; src?: string }) {
   return (
-    <div className="libro" style={{ '--g': `${grosor}px`, '--giro': `${giro}deg`, '--c': obra.color } as CSSProperties}>
+    <div className="libro" style={{ '--g': `${mide(obra, grosor)}px`, '--giro': `${giro}deg`, '--c': obra.color } as CSSProperties}>
       <div className="cuerpo">
         <i className="atras" /><i className="hojas" /><i className="lomo" />
         <div className="frente"><Portada obra={obra} numero={numero} src={src} /></div>

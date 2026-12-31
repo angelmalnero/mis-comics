@@ -13,6 +13,7 @@ import { cargaEjemplo } from './lib/ejemplo'
 import { preparaSinRed } from './lib/instala'
 import { DEMO } from './lib/tipos'
 import { useRuta } from './piezas/base'
+import { conNombres } from './lib/formatos'
 import { Ajustes } from './pantallas/Ajustes'
 import { Almacen, UnSitio } from './pantallas/Almacen'
 import { Anadir } from './pantallas/Anadir'
@@ -37,8 +38,8 @@ function App() {
   const aqui = SECCION[r] ?? r
   return <>
     {s.fase === 'mal' && r !== 'ajustes' && <a className="problema" href="#/ajustes">El móvil y el ordenador no se están sincronizando. Ver por qué</a>}
-    {r === 'almacen' ? <Almacen d={d} /> : r === 'sitio' ? <UnSitio d={d} id={id} /> : r === 'obra' ? <Ficha d={d} id={id} n={+n! || undefined} /> : r === 'anadir' ? <Anadir d={d} />
-      : r === 'faltan' ? <Faltan d={d} /> : r === 'pedido' ? <Pedido d={d} /> : r === 'tomo' ? <Charla d={d} /> : r === 'ajustes' ? <Ajustes d={d} /> : <Coleccion d={d} />}
+    {r === 'almacen' ? <Almacen d={conNombres(d)} /> : r === 'sitio' ? <UnSitio d={conNombres(d)} id={id} /> : r === 'obra' ? <Ficha d={d} id={id} n={+n! || undefined} /> : r === 'anadir' ? <Anadir d={d} />
+      : r === 'faltan' ? <Faltan d={conNombres(d)} /> : r === 'pedido' ? <Pedido d={conNombres(d)} /> : r === 'tomo' ? <Charla d={d} /> : r === 'ajustes' ? <Ajustes d={d} /> : <Coleccion d={d} />}
     <nav className="menu" aria-label="Secciones">{MENU.map(([k, t, p]) => <a key={k} href={`#/${k}`} className={k === 'anadir' ? 'mas' : ''} aria-current={aqui === k ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg>{t}</a>)}</nav>
   </>
 }
