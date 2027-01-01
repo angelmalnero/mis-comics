@@ -30,6 +30,13 @@ export function leeRangos(s: string): number[] | null {
   return [...salida].sort((x, y) => x - y)
 }
 
+/** Lo contrario de `leeRangos`: [1,2,3,8] → "1-3, 8" */
+export function escribeRangos(numeros: number[]): string {
+  const n = [...new Set(numeros)].sort((a, b) => a - b), p: string[] = []
+  for (let i = 0, j; i < n.length; i = j + 1) { j = i; while (n[j + 1] === n[j] + 1) j++; p.push(i === j ? `${n[i]}` : `${n[i]}-${n[j]}`) }
+  return p.join(', ')
+}
+
 export const euros = (centimos: number) =>
   (centimos / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
 

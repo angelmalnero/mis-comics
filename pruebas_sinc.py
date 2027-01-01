@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     # Alta en el móvil, con portada y caja; en el ordenador aparece sola, sin tocar nada
     movil.goto(URL + '#/anadir')
     movil.get_by_placeholder('Absolute Martian Manhunter').fill('Absolute Martian Manhunter'); movil.get_by_placeholder('1-6, 8').fill('1-3')
-    movil.get_by_placeholder('No lo sé').fill('6'); movil.locator('label:has-text("Formato") select').select_option('grapa')
+    movil.get_by_text('Más datos').click(); movil.get_by_placeholder('No lo sé').fill('6'); movil.locator('label:has-text("Formato") select').select_option('grapa')
     movil.locator('label:has-text("¿Dónde lo guardas?") select').select_option('+'); movil.locator('dialog').get_by_text('Caja de cartón', exact=True).click(); movil.locator('dialog input[placeholder^="Trastero"]').fill('trastero'); movil.locator('dialog').get_by_text('Crear', exact=True).click()
     expect(movil.locator('dialog')).to_have_count(0); movil.get_by_text('Guardar en mi colección').click(); expect(movil.locator('.etitulo h1')).to_have_text('Absolute Martian Manhunter')
     movil.set_input_files('.bajolomos input[type=file]', files=[{'name': f'{n}.webp', 'mimeType': 'image/webp', 'buffer': open(f'src/ejemplo/faro-{n}.webp', 'rb').read()} for n in (1, 2)]); movil.get_by_text('Guardar 2 portadas').click(); expect(movil.locator('dialog')).to_have_count(0)
@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     expect(pc.locator('.carrusel img.portada')).to_have_count(2); assert abs(ampliado(pc) - 1.5625) < .01, ampliado(pc)
     print('del móvil al ordenador, con sus portadas y su encuadre: bien')
     # Los adornos también viajan
-    pc.goto(URL); pc.locator('.sitio').click(); pc.get_by_role('button', name='Decorar').click(); pc.locator('.pegatinas button').first.click(); expect(pc.locator('.pegada')).to_have_count(1); pc.wait_for_timeout(4500)
+    pc.goto(URL); pc.locator('a.sitio').click(); pc.get_by_role('button', name='Decorar').click(); pc.locator('.pegatinas button').first.click(); expect(pc.locator('.pegada')).to_have_count(1); pc.wait_for_timeout(4500)
     movil.goto(URL + '#/ajustes'); movil.get_by_role('button', name='Sincronizar ahora').click(); movil.wait_for_timeout(800); movil.goto(URL + '#/'); expect(movil.locator('.pegada')).to_have_count(1); movil.goto(URL + '#' + ficha); print('la decoración, del ordenador al móvil: bien')
     # Un cambio en el ordenador sube solo a los 3 s y llega al móvil en su siguiente vuelta (cada minuto)
     pc.goto(URL + '#/faltan'); pc.locator('.numeros button').first.click(); pc.wait_for_timeout(4500)

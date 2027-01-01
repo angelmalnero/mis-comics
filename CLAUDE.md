@@ -14,10 +14,20 @@ App personal y en español para llevar una colección de cómics. React + Vite +
 - La tienda de Panini bloquea las consultas automáticas. No saltárselo: los precios los pone el usuario y se enlaza a su buscador.
 
 ## Diseño
-- La pantalla principal es una habitación realista: pared rojo cereza, suelo de madera y muebles hechos en 3D. Lo pidió el usuario. El resto de pantallas sigue plano.
-- Luz, sombra y brillo solo en muebles, cómics y adornos. Nunca en botones, textos ni fondos de las demás pantallas. Sin emojis ni letra manuscrita.
+- La pantalla principal es una habitación realista con muebles hechos en 3D. El usuario pidió después una app más bonita, limpia y animada: fondo claro, tarjetas blancas y un solo color fuerte (cereza) para el botón principal de cada pantalla. Amarillo solo para avisos y celebraciones.
+- La pared se elige (`src/lib/pared.ts`); se guarda en `localStorage`, en cada aparato, y no se sincroniza. `pared.webp` es casi blanca y el CSS la tiñe.
+- Luz, sombra y brillo en muebles, cómics y adornos. En el resto, sombra solo para lo que flota (menú del cómic sacado y avisos). Sin emojis ni letra manuscrita.
 - Shrikhand para títulos y números grandes; Albert Sans para lo demás.
 - Tomo es una caja de cartón. Habla corto y claro, y si no sabe algo lo dice.
+- Lo que se usa a diario va a la vista; lo demás, en «Más datos» o en una hoja.
+
+## Animaciones
+- CSS y el navegador; `motion` solo en el carrusel. Solo `transform` y `opacity`, con las curvas `--muelle` y `--suelta`.
+- Al cambiar de pantalla manda `useRuta` (`src/piezas/base.tsx`) con View Transitions. Lo que tienen en común dos pantallas crece de una a otra: `useViva('sitio:id')` u `useViva('obra:id')`, y solo un elemento puede llevarlo a la vez. Qué crece y a qué altura se vuelve está en `src/lib/ruta.ts`. Si el navegador no puede, cambia sin más.
+- La casa se monta una sola vez, al abrir la app (`.entra`).
+- `avisa()` dice lo que acaba de pasar y, si se le da, ofrece deshacerlo; `celebra()` solo al completar una serie.
+- Con `prefers-reduced-motion` no se mueve nada y todo sigue a la vista. En código, `calma()`.
+- `Hoja` tarda 200 ms en cerrarse: en las pruebas, esperar a que no haya `dialog`. Mientras dura un cambio de pantalla los toques no llegan: esperar a `!document.activeViewTransition`.
 
 ## Comandos
 Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm run android`, `npm run api` (web y API en local, con `CLAVE` en `.dev.vars`). Recorrido completo: `npm run build && npx vite preview` y `python3 pruebas.py`; sincronización con dos navegadores, `python3 pruebas_sinc.py` (necesitan Playwright).
@@ -59,6 +69,7 @@ Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o 
 
 ## Muebles
 - La pestaña principal (`Casa`, en `src/pantallas/Almacen.tsx`) enseña los sitios por parte de la casa. La lista de siempre, con filtros, está en `#/lista`.
+- Cada habitación es una fila que se desliza y enseña tres baldas de cada mueble. Arriba se busca un cómic (`src/lib/busca.ts`); «Ver dónde» abre `#/sitio/id/obraId`, que lo ilumina. Dentro de un mueble, tocar un cómic lo saca (`Sacado`); el teclado y el lector de pantalla usan la lista de al lado.
 - `src/lib/muebles.ts` lo mide todo en centímetros y reparte los cómics (`coloca`, `enCaja`); `src/piezas/Mueble.tsx` los pinta encima de las imágenes, a la escala que diga `--cm`. Las grapas van de frente y montadas, lo demás de canto; en vitrina y expositor, todo de frente.
 - Las imágenes de `src/arte` salen de `arte/*.py` con Blender (`pip install bpy pillow numpy`, Python 3.13): `cajas.py`, `muebles.py` y `adornos.py` dibujan en una carpeta y `monta.py` las pasa a WebP. `BORRADOR=1` va mucho más rápido. Si cambia una medida, cambiarla en los dos lados.
 - `sitio.adornos` (balda 0 es encima del mueble), `sitio.luz` y `sitio.frontal` son opcionales y sin índice: no cambian el esquema de Dexie ni el de D1. `frontal` guarda el id de la obra, nunca la imagen. Al editar un sitio, `update`, no `put`, para no perderlos.

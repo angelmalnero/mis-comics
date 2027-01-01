@@ -18,6 +18,6 @@ filas *= np.linspace(.5, 1, n)[:, None, None] ** .8; Image.fromarray(filas.clip(
 # Pared de yeso pintada: ruido que se repite sin costura
 r = np.random.default_rng(7); N = 512; f = np.fft.fftfreq(N); k = np.hypot(*np.meshgrid(f, f)); k[0, 0] = 1
 def ruido(e): z = np.fft.ifft2(np.fft.fft2(r.normal(size=(N, N))) / k ** e).real; return (z - z.mean()) / z.std()
-h = ruido(1.1); luz = (np.roll(h, 1, 0) - np.roll(h, -1, 0)) * 3.2 + ruido(1.7) * 1.6; c = np.array([124, 32, 46.])
-Image.fromarray((c * (1 + luz[..., None] * .022)).clip(0, 255).astype('uint8')).save(a / 'pared.webp', quality=70, method=6)
+h = ruido(1.1); luz = (np.roll(h, 1, 0) - np.roll(h, -1, 0)) * 3.2 + ruido(1.7) * 1.6; c = np.array([246, 246, 246.])  # casi blanca: la app la tiñe del color elegido
+Image.fromarray((c * (1 + luz[..., None] * .0055)).clip(0, 255).astype('uint8')).save(a / 'pared.webp', quality=70, method=6)
 print(sum(x.stat().st_size for x in a.glob('*.webp')) // 1024, 'KB')
