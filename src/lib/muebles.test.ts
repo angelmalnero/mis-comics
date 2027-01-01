@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ADORNOS, ANCHO, CARA, coloca, conAdorno, enCaja, piezasDe, porDonde, tipoDe, type Pieza } from './muebles'
+import { ADORNOS, ANCHO, CARA, altoDe, coloca, conAdorno, enCaja, escala, piezasDe, porDonde, tipoDe, type Pieza } from './muebles'
 import type { Adorno, Datos, Obra, Sitio, Tomo } from './tipos'
 
 const serie = (id: string, n: number, formato?: Obra['formato']): Pieza[] => Array.from({ length: n }, (_, i) => ({ obra: { id, titulo: id, formato } as Obra, tomo: { id: `${id}:${i + 1}`, obraId: id, numero: i + 1, loTengo: true } as Tomo }))
@@ -60,4 +60,12 @@ it('agrupa por parte de la casa sin mirar mayúsculas', () => {
 it('solo cuenta los que tienes y están ahí', () => {
   const o = { id: 'a' } as Obra, t = (numero: number, loTengo: boolean, sitioId?: string) => ({ id: `a:${numero}`, obraId: 'a', numero, loTengo, sitioId }) as Tomo
   expect(piezasDe({ obras: [o], tomos: [t(3, true, 's'), t(1, true, 's'), t(2, false, 's'), t(4, true)], sitios: [] } as Datos, 's').map(p => p.tomo.numero)).toEqual([1, 3])
+})
+
+it('la habitación cabe entera: lo más alto manda', () => {
+  const adornos = [{ que: 'villano', balda: 0, lado: 'centro' as const }]
+  expect(altoDe({ tipo: 'negra' })).toBe(105); expect(altoDe({ tipo: 'negra', adornos })).toBe(121.5); expect(altoDe({ tipo: 'carton' })).toBe(42)
+  // Un adorno en la quinta balda la enseña, así que el mueble crece; uno que no se conoce no estorba
+  expect(altoDe({ tipo: 'roble' as never, adornos: [{ que: 'globo', balda: 5, lado: 'centro' }, { que: 'de-otra-version', balda: 0, lado: 'centro' }] })).toBe(169)
+  const e = escala(360, 480, 137); expect(e * 137).toBeLessThanOrEqual(481); expect(escala(1280, 2000, 60)).toBe(7.5); expect(escala(360, 200, 137)).toBe(2.4)
 })

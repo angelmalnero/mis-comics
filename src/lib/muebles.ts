@@ -85,6 +85,16 @@ export function coloca(piezas: Pieza[], sitio: Pick<Sitio, 'tipo' | 'adornos'>, 
   return niveles
 }
 
+/** Lo que levanta un mueble del suelo con lo que lleva encima. `max`, como en `coloca`. */
+export function altoDe(s: Pick<Sitio, 'tipo' | 'adornos'>, max = 3) {
+  const { caja } = TIPOS_SITIO[tipoDe(s.tipo)], a = (s.adornos ?? []).filter(x => ADORNOS[x.que])
+  if (caja) return caja.alto
+  return 7 + TABLA + Math.max(max, ...(s.adornos ?? []).map(x => x.balda)) * (LIBRE + TABLA) + Math.max(0, ...a.filter(x => !x.balda).map(x => ADORNOS[x.que].h))
+}
+
+/** Píxeles por centímetro para que una habitación de `alto` centímetros quepa entera en su hueco y se vea al menos un mueble. */
+export const escala = (ancho: number, hueco: number, alto: number) => Math.round(Math.min(7.5, Math.max(2.4, Math.min(ancho / 70, hueco / alto))) * 100) / 100
+
 /** Cómics de pie dentro de una caja, del fondo al frente, con la misma cámara que el dibujo: a 230 cm y a 150 de alto. */
 export function enCaja(piezas: Pieza[], tipo: TipoSitio, max = 16) {
   const { fondo } = TIPOS_SITIO[tipo].caja!, n = Math.min(piezas.length, max), paso = Math.min(3.2, (fondo - 4) / Math.max(1, n))

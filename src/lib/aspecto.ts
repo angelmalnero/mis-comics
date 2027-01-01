@@ -20,7 +20,8 @@ function pinta() {
 export function ponAspecto(a: Aspecto) {
   actual = a; try { localStorage.setItem(CLAVE, a) } catch { /* sin guardar, dura hasta cerrar */ }
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return pinta()
-  document.documentElement.dataset.va = 'luz'
+  // Apagar y encender no se ven igual: las dos animaciones están en `src/estilo.css`
+  document.documentElement.dataset.va = esOscuro(dame(), sistema().matches) ? 'apaga' : 'enciende'
   const t = document.startViewTransition(pinta), nada = () => {}
   t.ready.catch(nada); t.updateCallbackDone.catch(nada); t.finished.catch(nada)
 }
