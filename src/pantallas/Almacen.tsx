@@ -1,18 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { busca } from '../lib/busca'
-import { borraSitio, cambiaTomos, db, nuevoId } from '../lib/db'
+import { borraSitio, cambiaTomos, db, mudaSala, nuevoId } from '../lib/db'
 import { dondeEsta, tengo } from '../lib/faltan'
 import { conNombres } from '../lib/formatos'
 import { leeRangos, rangos } from '../lib/texto'
 import { ADORNOS, TIPOS_SITIO, conAdorno, piezasDe, porDonde, tipoDe, type Pieza } from '../lib/muebles'
+import { salaDe } from '../lib/salas'
 import type { Adorno, Datos, Obra, Sitio, TipoSitio } from '../lib/tipos'
 import { avisa } from '../piezas/Aviso'
-import { Cabeza, Hoja, Icono, Letrero, Portada, calma, useViva } from '../piezas/base'
-import { ColorPared } from '../piezas/ColorPared'
+import { Cabeza, Hoja, Icono, Letrero, Portada, useViva } from '../piezas/base'
+import { Cuarto, Suelo, ambiente, cuenta } from '../piezas/Cuarto'
 import { Mueble, arte } from '../piezas/Mueble'
 import { Vacia } from './Coleccion'
-
-const cuenta = (n: number) => (n === 0 ? 'Vacío' : n === 1 ? '1 cómic' : `${n} cómics`)
 
 let yaEntro = false
 
@@ -23,51 +22,28 @@ export function Casa({ d: crudo }: { d: Datos }) {
   const [nuevo, ponNuevo] = useState<string>(), [sueltos, ponSueltos] = useState(false), [entra] = useState(() => { const e = !yaEntro; yaEntro = true; return e })
   const sin = sinColocar(d), total = sin.reduce((n, x) => n + x.n.length, 0)
   if (!d.obras.length && !d.sitios.length) return <Vacia />
+  const casa = porDonde(d.sitios)
   return (
-    <main className={'casa' + (entra ? ' entra' : '')}>
+    <main className={'casa' + (entra ? ' entra' : '')} style={ambiente(casa[0] && salaDe(d, casa[0].donde))}>
       <Letrero titulo="Mis cómics" />
       {!!d.obras.length && <Buscador d={d} />}
       {!!total && !!d.sitios.length && <div className="ancho"><button className="porcolocar" onClick={() => ponSueltos(true)}>
         <span className="abanico" aria-hidden="true">{sin.slice(0, 3).map(({ o, n }) => <span key={o.id}><Portada obra={crudo.obras.find(x => x.id === o.id)!} numero={n[0]} /></span>)}</span>
         <span><strong>{total === 1 ? 'Un cómic sin colocar' : `${total} cómics sin colocar`}</strong><span>Elige en qué mueble van</span></span><Icono que="sigue" />
       </button></div>}
-      {!d.sitios.length && <section className="sala"><div className="suelos"><div className="sitio primero"><div className="ancho"><p>Tus cómics no tienen dónde estar. Pon la primera librería, vitrina o caja y los colocamos.</p><button className="boton" onClick={() => ponNuevo('')}>Poner el primer mueble</button></div></div></div></section>}
-      {porDonde(d.sitios).map(g => (
-        <section className="sala" key={g.donde} aria-label={g.donde || 'Mis muebles'}>
-          <div className="ancho rotulo">{g.donde ? <h2>{g.donde}</h2> : <span />}<button className="ficha1" onClick={() => ponNuevo(g.donde)}><Icono que="mas" />Mueble</button></div>
-          <Suelo>
-            {g.sitios.map(s => <EnSala key={s.id} s={s} piezas={piezasDe(crudo, s.id)} />)}
+      {!d.sitios.length && <section className="sala"><div className="pasillo"><Suelo><div className="sitio primero"><div className="ancho"><p>Tus cómics no tienen dónde estar. Pon la primera librería, vitrina o caja y los colocamos.</p><button className="boton" onClick={() => ponNuevo('')}>Poner el primer mueble</button></div></div></Suelo></div></section>}
+      {casa.map(g => (
+        <section className="sala" key={g.donde} aria-label={g.donde || 'Mis muebles'} style={ambiente(salaDe(d, g.donde))}>
+          <div className="ancho rotulo">{g.donde ? <h2>{g.donde}</h2> : <span />}<span className="fila"><a className="ficha1" href={`#/sala/${encodeURIComponent(g.donde)}`}><Icono que="pincel" />Decorar</a><button className="ficha1" onClick={() => ponNuevo(g.donde)}><Icono que="mas" />Mueble</button></span></div>
+          <Cuarto d={crudo} donde={g.donde} sitios={g.sitios}>
             <button className="sitio otro" onClick={() => ponNuevo(g.donde)}><span><Icono que="mas" /><span>Poner otro mueble</span></span></button>
-          </Suelo>
+          </Cuarto>
         </section>
       ))}
       {nuevo !== undefined && <EditaSitio d={d} donde={nuevo} cierra={() => ponNuevo(undefined)} />}
       {sueltos && <Colocar d={d} cierra={() => ponSueltos(false)} />}
     </main>
   )
-}
-
-/** La pared de una habitación. Si los muebles no caben, se pasa con el dedo o con las flechas. */
-function Suelo({ children }: { children: ReactNode }) {
-  const r = useRef<HTMLDivElement>(null), [hay, pon] = useState({ izq: false, der: false })
-  useEffect(() => {
-    const e = r.current!, mira = () => { const izq = e.scrollLeft > 8, der = e.scrollLeft + e.clientWidth < e.scrollWidth - 8; pon(v => (v.izq === izq && v.der === der ? v : { izq, der })) }
-    const o = new ResizeObserver(mira); o.observe(e); for (const x of e.children) o.observe(x)
-    e.addEventListener('scroll', mira, { passive: true }); return () => { o.disconnect(); e.removeEventListener('scroll', mira) }
-  }, [])
-  const pasa = (a: number) => r.current!.scrollBy({ left: a * r.current!.clientWidth * .7, behavior: calma() ? 'auto' : 'smooth' })
-  return <div className="pasillo"><div className="suelos" ref={r}>{children}</div>
-    {hay.izq && <button className="flecha izq" aria-label="Muebles de la izquierda" onClick={() => pasa(-1)}><Icono que="sigue" /></button>}
-    {hay.der && <button className="flecha der" aria-label="Muebles de la derecha" onClick={() => pasa(1)}><Icono que="sigue" /></button>}
-  </div>
-}
-
-function EnSala({ s, piezas }: { s: Sitio; piezas: Pieza[] }) {
-  const r = useRef<HTMLAnchorElement>(null), viva = useViva('sitio:' + s.id), [recien] = useState(() => !s.ejemplo && Date.now() - s.creado < 2500)
-  useEffect(() => { if (recien) r.current!.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calma() ? 'auto' : 'smooth' }) }, [])
-  // Al volver de un mueble, la habitación sale por donde estaba
-  useLayoutEffect(() => { if (viva) r.current!.parentElement!.scrollLeft = r.current!.offsetLeft - (r.current!.parentElement!.clientWidth - r.current!.offsetWidth) / 2 }, [])
-  return <a ref={r} className={'sitio ' + (TIPOS_SITIO[tipoDe(s.tipo)].caja ? 'decaja' : 'demueble') + (recien ? ' recien' : '')} href={`#/sitio/${s.id}`}><div className="crece" style={viva}><Mueble sitio={s} piezas={piezas} max={3} /><span className="placa"><strong>{s.nombre}</strong><span>{cuenta(piezas.length)}</span></span></div></a>
 }
 
 const sinColocar = (d: Datos) => d.obras.map(o => ({ o, n: dondeEsta(o, d).find(g => !g.sitio)?.numeros ?? [] })).filter(x => x.n.length)
@@ -117,7 +93,7 @@ export function EditaSitio({ d, sitio, donde: aqui = '', cierra, alCrear }: { d:
     const id = sitio?.id ?? nuevoId()
     const datos = { nombre: n, tipo, donde: donde.trim() }
     // Editar no toca los adornos ni nada más que tenga el sitio
-    if (sitio) await db.sitios.update(id, datos)
+    if (sitio) { await db.sitios.update(id, datos); await mudaSala(sitio.donde, datos.donde) }
     else await db.sitios.add({ id, ...datos, creado: Date.now() })
     if (!sitio) avisa(`${n}, en su sitio`)
     cierra(); alCrear?.(id)
@@ -139,12 +115,13 @@ export function EditaSitio({ d, sitio, donde: aqui = '', cierra, alCrear }: { d:
 
 export function UnSitio({ d: crudo, id, busca: buscada }: { d: Datos; id: string; busca?: string }) {
   const d = conNombres(crudo), nombre = (o: Obra) => d.obras.find(x => x.id === o.id)!.titulo
-  const [hoja, pon] = useState<'meter' | 'editar' | 'frontal' | 'mover' | null>(null)
-  const [decora, ponDecora] = useState(false), [hueco, ponHueco] = useState<Pick<Adorno, 'balda' | 'lado'> & { hay?: string }>()
-  const [fuera, ponFuera] = useState<string>(), [brilla, ponBrilla] = useState(buscada), vista = useRef<HTMLDivElement>(null), viva = useViva('sitio:' + id)
+  const adornar = buscada === 'decorar', deCaja = !!TIPOS_SITIO[tipoDe(crudo.sitios.find(x => x.id === id)?.tipo ?? '')].caja
+  const [hoja, pon] = useState<'meter' | 'editar' | 'frontal' | 'mover' | null>(adornar && deCaja ? 'frontal' : null)
+  const [decora, ponDecora] = useState(adornar && !deCaja), [hueco, ponHueco] = useState<Pick<Adorno, 'balda' | 'lado'> & { hay?: string }>()
+  const [fuera, ponFuera] = useState<string>(), [brilla, ponBrilla] = useState(adornar ? undefined : buscada), vista = useRef<HTMLDivElement>(null), viva = useViva('sitio:' + id)
   // Viene de buscar un cómic: se enseña dónde está y luego se encienden los demás
   useEffect(() => {
-    if (!buscada) return
+    if (!buscada || adornar) return
     const t = setTimeout(() => vista.current?.querySelector('.esta')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350), u = setTimeout(() => ponBrilla(undefined), 3200)
     return () => { clearTimeout(t); clearTimeout(u) }
   }, [])
@@ -159,11 +136,11 @@ export function UnSitio({ d: crudo, id, busca: buscada }: { d: Datos; id: string
       <Cabeza titulo={s.nombre} vuelve=""><p>{[TIPOS_SITIO[tipo].nombre, s.donde, cuenta(piezas.length)].filter(Boolean).join(', ')}</p></Cabeza>
       <div className="ancho unsitio">
         <div className="botones mandos">{!decora && <button className="boton" onClick={() => pon('meter')}><Icono que="meter" />Meter cómics</button>}<button className={decora ? 'boton' : 'borde'} onClick={() => { ponFuera(undefined); if (caja) pon('frontal'); else ponDecora(!decora) }}><Icono que={decora ? 'bien' : 'pincel'} />{decora ? 'Ya está' : 'Decorar'}</button>{!decora && <button className="borde" onClick={() => pon('editar')}><Icono que="lapiz" />Editar</button>}</div>
-        <div ref={vista} className={'vista' + (caja ? ' decaja' : '') + (decora ? ' condecora' : '')} onClick={e => { if (!(e.target as Element).closest('button')) ponFuera(undefined) }}><div><div className="crece" style={viva}>
+        <div ref={vista} className={'vista' + (caja ? ' decaja' : '') + (decora ? ' condecora' : '')} style={ambiente(salaDe(d, s.donde))} onClick={e => { if (!(e.target as Element).closest('button')) ponFuera(undefined) }}><div><div className="crece" style={viva}>
           <Mueble sitio={s} piezas={piezas} alTocar={decora ? undefined : p => ponFuera(fuera === p.tomo.id ? undefined : p.tomo.id)} fuera={fuera} busca={brilla} decora={decora && !caja ? (balda, lado, hay) => ponHueco({ balda, lado, hay: hay?.que }) : undefined} />
         </div></div></div>
         <div className="contodo">
-          {decora ? <div className="tarjeta decorando"><p>Toca un <b>+</b> para poner un adorno. Los cómics se apartan solos.</p>{tipo !== 'vitrina' && <label className="marca interruptor"><span>Luz en las baldas</span><input type="checkbox" checked={!!s.luz} onChange={e => guarda({ luz: e.target.checked || undefined })} /></label>}<ColorPared /></div> : <>
+          {decora ? <div className="tarjeta decorando"><p>Toca un <b>+</b> para poner un adorno. Los cómics se apartan solos.</p>{tipo !== 'vitrina' && <label className="marca interruptor"><span>Luz en las baldas</span><input type="checkbox" checked={!!s.luz} onChange={e => guarda({ luz: e.target.checked || undefined })} /></label>}<a className="enlace" href={`#/sala/${encodeURIComponent(s.donde)}`}>Decorar la habitación</a></div> : <>
           {!piezas.length && <p className="aviso">Está vacío. Pulsa «Meter cómics» y elige qué guardas aquí.</p>}
           {!!piezas.length && <ul className="lista contenido tarjeta">{obras.map(o => { const n = piezas.filter(p => p.obra === o).map(p => p.tomo.numero); return (
             <li key={o.id}><a href={`#/obra/${o.id}/${n[0]}`}><span className="mini"><Portada obra={o} src={o.portada ?? piezas.find(p => p.obra === o)?.tomo.portada} /></span><span className="crecido"><b>{nombre(o)}</b><small>{o.tipo === 'unico' ? 'Tomo único' : (n.length === 1 ? 'Tomo ' : 'Tomos ') + rangos(n)}</small></span></a><button className="plano" onClick={() => saca(o, n)}>Sacar</button></li>
@@ -182,7 +159,7 @@ export function UnSitio({ d: crudo, id, busca: buscada }: { d: Datos; id: string
         <p>{obras.length ? 'Elige qué portada va pegada en el frente.' : 'Mete algún cómic y podrás pegar su portada en el frente.'}</p>
         <div className="tipos pegatinas">{obras.map(o => <button key={o.id} aria-pressed={s.frontal === o.id} onClick={() => { guarda({ frontal: o.id }); pon(null) }}><Portada obra={o} src={o.portada ?? piezas.find(p => p.obra === o)?.tomo.portada} />{nombre(o)}</button>)}</div>
         {s.frontal && <button className="borde" onClick={() => { guarda({ frontal: undefined }); pon(null) }}>Dejar la caja lisa</button>}
-        <ColorPared />
+        <a className="enlace" href={`#/sala/${encodeURIComponent(s.donde)}`}>Decorar la habitación</a>
       </Hoja>}
     </main>
   )

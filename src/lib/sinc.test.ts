@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import worker, { type D1 } from '../../api/worker'
 import { recupera } from './copia'
-import { borraObra, borraSitio, cambiaTomos, comoLlega, db } from './db'
+import { borraObra, borraSitio, cambiaTomos, comoLlega, db, decora } from './db'
 import { direccion } from './enchufe'
 import { mezcla } from './mezcla'
 import { comprueba, sincroniza } from './sinc'
@@ -26,7 +26,7 @@ function nube() {
   return g
 }
 
-const C = { url: 'https://api.prueba', clave: 'una clave con eñe' }, T = [db.obras, db.tomos, db.sitios, db.aparato] as any[]
+const C = { url: 'https://api.prueba', clave: 'una clave con eñe' }, T = [db.obras, db.tomos, db.sitios, db.aparato, db.salas] as any[]
 type Foto = any[][]
 /** Dos aparatos sobre la misma base de datos de prueba: se guarda uno y se saca el otro. */
 let movil: Foto, pc: Foto, g: ReturnType<typeof nube>, reloj = 1000
@@ -38,7 +38,7 @@ const obra = (id: string, x = {}) => ({ id, titulo: id, tipo: 'serie' as const, 
 const mios = async () => (await db.tomos.toArray()).filter(t => t.loTengo).map(t => t.id).sort()
 
 beforeEach(() => {
-  g = nube(); vi.stubGlobal('fetch', g.fetch); movil = [[], [], [], []]; pc = [[], [], [], []]
+  g = nube(); vi.stubGlobal('fetch', g.fetch); movil = [[], [], [], [], []]; pc = [[], [], [], [], []]
   vi.spyOn(Date, 'now').mockImplementation(() => ++reloj)
 })
 
@@ -61,6 +61,27 @@ describe('sincronizar', () => {
     await dosIguales(); await enMovil(async () => { await db.obras.update('a', { encuadre }); await sincroniza(C) })
     await enPc(async () => { await sincroniza(C); const o = await db.obras.get('a'); expect(o).toMatchObject({ titulo: 'a', encuadre }); await db.obras.update('a', { encuadre: undefined }); await sincroniza(C) })
     await enMovil(async () => { await sincroniza(C); expect((await db.obras.get('a'))!.encuadre).toBeUndefined() })
+  })
+  it('la decoración de una habitación viaja, la del ejemplo no', async () => {
+    await dosIguales(); await enMovil(async () => { await decora('', { pared: 'rosa', rincones: [{ tras: 's', suelo: 'gato' }] }); await db.salas.add({ id: 'ej:salón', ejemplo: true }); await sincroniza(C) })
+    expect(g.lee('salas')).toHaveLength(1)
+    await enPc(async () => { await sincroniza(C); expect(await db.salas.toArray()).toMatchObject([{ id: 'sala:', pared: 'rosa', rincones: [{ tras: 's', suelo: 'gato' }] }]); await decora('', { techo: 'focos' }); await sincroniza(C) })
+    await enMovil(async () => { await sincroniza(C); expect(await db.salas.get('sala:')).toMatchObject({ pared: 'rosa', techo: 'focos' }); expect(await sincroniza(C)).toEqual({ cambioAqui: false, cambioFuera: false }) })
+  })
+  it('la base de datos de antes de las habitaciones se pone al día sola y no pierde nada', async () => {
+    await dosIguales(); g.sql.exec('DROP TABLE salas')
+    // Lo que quedó apuntado en el aparato tampoco las nombra
+    await enMovil(async () => { const b = (await db.aparato.get('base'))!; delete b.valor.bases.salas; await db.aparato.put(b); await decora('', { pared: 'rosa' }); await sincroniza(C); expect(await mios()).toEqual(['a:1']); expect(await db.sitios.count()).toBe(1) })
+    await enPc(async () => { await sincroniza(C); expect(await db.salas.count()).toBe(1); expect(await mios()).toEqual(['a:1']) })
+  })
+  it('con una API de antes, la decoración espera aquí sin estorbar; y una app de antes no la borra', async () => {
+    await dosIguales()
+    const ahora = g.fetch, vieja = async (url: string, o: any = {}) => { const r = await ahora(url, o.body && url.endsWith('/cambios') ? { ...o, body: JSON.stringify({ ...JSON.parse(o.body), poner: { ...JSON.parse(o.body).poner, salas: undefined }, quitar: { ...JSON.parse(o.body).quitar, salas: undefined } }) } : o); if (!url.endsWith('/coleccion') || !r.ok) return r; const j = await r.json() as any; delete j.salas; return new Response(JSON.stringify(j)) }
+    vi.stubGlobal('fetch', vieja)
+    await enMovil(async () => { await decora('', { pared: 'rosa' }); await cambiaTomos('a', [2], { loTengo: true }); await sincroniza(C); expect(await db.salas.count()).toBe(1); expect(await mios()).toEqual(['a:1', 'a:2']) })
+    expect(g.lee('salas')).toHaveLength(0)
+    vi.stubGlobal('fetch', ahora); await enMovil(() => sincroniza(C)); expect(g.lee('salas')).toHaveLength(1)
+    vi.stubGlobal('fetch', vieja); await enPc(async () => { await cambiaTomos('a', [3], { loTengo: true }); await sincroniza(C) }); expect(g.lee('salas')).toHaveLength(1)
   })
   it('el mismo tomo cambiado en los dos: gana el último', async () => {
     await dosIguales()

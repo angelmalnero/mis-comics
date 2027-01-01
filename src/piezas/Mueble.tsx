@@ -6,7 +6,7 @@ import { Icono, Portada } from './base'
 const ARTE = import.meta.glob<string>('../arte/*.webp', { eager: true, query: '?url', import: 'default' })
 export const arte = (n: string) => ARTE[`../arte/${n}.webp`]
 /** Centímetros del mueble a tamaño de pantalla: lo decide `--cm` */
-const cm = (n: number) => `calc(${Math.round(n * 1000) / 1000} * var(--cm))`
+export const cm = (n: number) => `calc(${Math.round(n * 1000) / 1000} * var(--cm))`
 
 type Props = {
   sitio: Pick<Sitio, 'tipo' | 'nombre' | 'adornos' | 'luz' | 'frontal'>; piezas: Pieza[]

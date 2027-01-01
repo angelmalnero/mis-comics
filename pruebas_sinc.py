@@ -42,8 +42,9 @@ with sync_playwright() as pw:
     expect(pc.locator('.carrusel img.portada')).to_have_count(2); assert abs(ampliado(pc) - 1.5625) < .01, ampliado(pc)
     print('del móvil al ordenador, con sus portadas y su encuadre: bien')
     # Los adornos también viajan
-    pc.goto(URL); pc.locator('a.sitio').click(); pc.get_by_role('button', name='Decorar').click(); pc.locator('.pegatinas button').first.click(); expect(pc.locator('.pegada')).to_have_count(1); pc.wait_for_timeout(4500)
-    movil.goto(URL + '#/ajustes'); movil.get_by_role('button', name='Sincronizar ahora').click(); movil.wait_for_timeout(800); movil.goto(URL + '#/'); expect(movil.locator('.pegada')).to_have_count(1); movil.goto(URL + '#' + ficha); print('la decoración, del ordenador al móvil: bien')
+    pc.goto(URL); pc.locator('.sitio > a').click(); pc.get_by_role('button', name='Decorar').click(); pc.locator('.pegatinas button').first.click(); expect(pc.locator('.pegada')).to_have_count(1); pc.wait_for_timeout(4500)
+    movil.goto(URL + '#/ajustes'); movil.get_by_role('button', name='Sincronizar ahora').click(); movil.wait_for_timeout(800); movil.goto(URL + '#/'); expect(movil.locator('.pegada')).to_have_count(1); movil.goto(URL + '#' + ficha); pc.goto(URL); pc.click('.rotulo >> text="Decorar"'); pc.click('.muestras >> text="Mostaza"'); pc.locator('[aria-label="En el suelo: vacío"]').first.click(); pc.click('dialog >> text="Gato dormido"'); expect(pc.locator('.gato')).to_have_count(1); pc.wait_for_timeout(4500)
+    movil.goto(URL + '#/ajustes'); movil.get_by_role('button', name='Sincronizar ahora').click(); movil.wait_for_timeout(800); movil.goto(URL + '#/'); expect(movil.locator('.gato')).to_have_count(1); assert movil.evaluate("getComputedStyle(document.querySelector('.cuarto')).backgroundColor") == 'rgb(226, 185, 100)'; movil.goto(URL + '#' + ficha); print('la decoración, del ordenador al móvil: bien')
     # Un cambio en el ordenador sube solo a los 3 s y llega al móvil en su siguiente vuelta (cada minuto)
     pc.goto(URL + '#/faltan'); pc.locator('.numeros button').first.click(); pc.wait_for_timeout(4500)
     expect(movil.locator('.tramo .sep h2').first).to_have_text('4 de 6', timeout=70_000); print('del ordenador al móvil, solo: bien')

@@ -68,6 +68,20 @@ export type Sitio = {
   ejemplo?: boolean; mod?: number
 }
 
-export type Datos = { obras: Obra[]; tomos: Tomo[]; sitios: Sitio[] }
+/** Lo que hay entre dos muebles: una cosa en la pared y otra en el suelo. Qué es cada una está en `salas.ts` */
+export type Rincon = { /** id del mueble que tiene a su izquierda; vacío, al principio */ tras: string; pared?: string; suelo?: string; /** obra que enseña el cuadro. Se guarda cuál es, no la imagen */ obra?: string }
+
+/** Cómo está decorada una parte de la casa. Sin ficha, se pinta como siempre. */
+export type Sala = {
+  /** `sala:` y el nombre en minúsculas; las del ejemplo, `ej:` */
+  id: string
+  pared?: string; papel?: string; suelo?: string; alfombra?: string; techo?: string
+  rincones?: Rincon[]
+  /** En qué orden van los muebles. Los que no salen, al final */
+  orden?: string[]
+  ejemplo?: boolean; mod?: number
+}
+
+export type Datos = { obras: Obra[]; tomos: Tomo[]; sitios: Sitio[]; salas?: Sala[] }
 
 export const idTomo = (obraId: string, numero: number) => `${obraId}:${numero}`

@@ -11,7 +11,7 @@ type Sentencia = { bind(...v: unknown[]): Sentencia; first<T>(): Promise<T | nul
 export type D1 = { prepare(sql: string): Sentencia; batch(s: Sentencia[]): Promise<{ results: any[] }[]> }
 export type Entorno = { DB: D1; CLAVE?: string }
 
-const TABLAS = ['obras', 'tomos', 'sitios'] as const
+const TABLAS = ['obras', 'tomos', 'sitios', 'salas'] as const
 const TOPE = 1_900_000, TROZO = 1000, MINIMO = 12
 
 // Cada ficha es su JSON; las columnas calculadas están para poder consultarla con SQL normal.
@@ -24,6 +24,7 @@ const ESQUEMA = [
      obra_id TEXT GENERATED ALWAYS AS (datos ->> '$.obraId') VIRTUAL, lo_tengo INTEGER GENERATED ALWAYS AS (datos ->> '$.loTengo') VIRTUAL, sitio_id TEXT GENERATED ALWAYS AS (datos ->> '$.sitioId') VIRTUAL)`,
   `CREATE TABLE IF NOT EXISTS sitios (id TEXT PRIMARY KEY, datos TEXT NOT NULL CHECK (json_valid(datos)),
      nombre TEXT GENERATED ALWAYS AS (datos ->> '$.nombre') VIRTUAL)`,
+  `CREATE TABLE IF NOT EXISTS salas (id TEXT PRIMARY KEY, datos TEXT NOT NULL CHECK (json_valid(datos)))`,
   `CREATE TABLE IF NOT EXISTS portadas (huella TEXT PRIMARY KEY, imagen TEXT NOT NULL, creado INTEGER NOT NULL)`,
 ]
 
@@ -58,7 +59,7 @@ export default {
     if (!(await iguales(clave, e.CLAVE))) return mal('clave', 401)
     try { return await atiende(p, e.DB, ruta) } catch (x) {
       if (!/no such table/i.test(String(x))) { console.error(x); return mal('fallo', 500) }
-      // Primera vez: crear las tablas y repetir. Todas las rutas fallan antes de escribir nada.
+      // Primera vez, o una tabla nueva: crear las que falten y repetir. Todas las rutas fallan antes de escribir nada.
       await e.DB.batch(ESQUEMA.map(s => e.DB.prepare(s)))
       return mal('preparando', 425)
     }
@@ -71,11 +72,13 @@ async function atiende(p: Request, db: D1, ruta: string): Promise<Response> {
   if (ruta === '/api/coleccion' && p.method === 'GET') {
     // En un solo lote, para que todo sea del mismo momento
     const [es, ...l] = await db.batch([db.prepare('SELECT rev, base FROM estado'), ...TABLAS.map(t => db.prepare(`SELECT datos FROM ${t}`)), db.prepare('SELECT huella FROM portadas')])
-    return di({ ...es.results[0], ...Object.fromEntries(TABLAS.map((t, i) => [t, l[i].results.map(x => JSON.parse(x.datos))])), portadas: l[3].results.map(x => x.huella) })
+    return di({ ...es.results[0], ...Object.fromEntries(TABLAS.map((t, i) => [t, l[i].results.map(x => JSON.parse(x.datos))])), portadas: l[TABLAS.length].results.map(x => x.huella) })
   }
 
   if (ruta === '/api/cambios' && p.method === 'POST') {
     const c: any = await p.json().catch(() => null)
+    // Las versiones de antes no mandan las habitaciones: se quedan como estén
+    if (c?.poner && c.quitar) { c.poner.salas ??= []; c.quitar.salas ??= [] }
     const ficha = (x: any) => x && typeof x === 'object' && typeof x.id === 'string' && x.id.length > 0 && x.id.length < 200
     if (!c || !Number.isInteger(c.rev) || !TABLAS.every(t => Array.isArray(c.poner?.[t]) && c.poner[t].every(ficha) && Array.isArray(c.quitar?.[t]) && c.quitar[t].every((i: any) => typeof i === 'string'))) return mal('no-se-entiende', 400)
     // Si alguien ha escrito entre medias, rev pasa a NULL, la columna no lo admite y no entra nada del lote.
