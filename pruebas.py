@@ -32,6 +32,8 @@ def habitacion(g, b, err):
     g.click('text="Ya está"'); expect(g.locator('.casa .cuadro')).to_have_count(1); g.reload(); g.wait_for_selector('.casa'); expect(g.locator('.casa .cuadro')).to_have_count(1); assert fondo() == 'rgb(44, 53, 80)' and 'papel-ladrillo' in dibujo(); expect(g.locator('.sitio > a')).to_have_count(sitios)
     # Cambiar los muebles de orden, y de la habitación a un mueble por dentro
     d = b.new_page(viewport={'width': 390, 'height': 844}, color_scheme='dark'); d.on('pageerror', lambda e: err.append(str(e))); d.goto(B); d.click('text=Verla con'); d.wait_for_selector('.sala'); d.goto(B + '#/sala/sal%C3%B3n'); nombres = lambda: d.locator('.cuarto .sitio > a').evaluate_all("l => l.map(a => a.getAttribute('aria-label'))")
+    # El resplandor de una lámpara al final no alarga la habitación
+    d.locator('[aria-label="En el suelo: vacío"]').last.click(); d.click('dialog >> text="Máquina recreativa"'); expect(d.locator('.recreativa')).to_have_count(1); d.wait_for_timeout(700); assert d.evaluate("(() => { const s = document.querySelector('.suelos'); return s.scrollWidth - s.firstElementChild.offsetWidth })()") <= 1
     expect(d.locator('.muda')).to_have_count(2); antes = nombres(); d.locator('.muda button:not([disabled])').first.click(); d.wait_for_timeout(300); assert nombres() == antes[::-1], nombres(); d.locator('.demueble > a').first.click(); expect(d.locator('.condecora')).to_be_visible()
     # Oscuro porque lo dice el aparato; se cambia a mano y se queda
     color = lambda: d.evaluate("getComputedStyle(document.body).backgroundColor"); d.goto(B + '#/lista'); assert color() == 'rgb(25, 18, 23)', color()
