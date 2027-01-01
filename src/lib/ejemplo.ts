@@ -18,10 +18,10 @@ export async function cargaEjemplo() {
   const listas = Object.fromEntries(await Promise.all(Object.entries(imagenes).map(async ([k, u]) => [k, await enDatos(u)])))
   const img = (n: string): string => listas[`../ejemplo/${n}.webp`]
   const t = Date.now(), sitios: Sitio[] = [
-    { id: 'ej-e1', nombre: 'Estantería 1', tipo: 'madera', donde: 'salón', creado: t, ejemplo: true },
+    { id: 'ej-e1', nombre: 'Estantería 1', tipo: 'madera', donde: 'salón', creado: t, luz: true, adornos: [{ que: 'planta', balda: 1, lado: 'derecha' }, { que: 'robot', balda: 2, lado: 'centro' }, { que: 'globo', balda: 3, lado: 'izquierda' }, { que: 'heroe', balda: 3, lado: 'derecha' }], ejemplo: true },
     { id: 'ej-c1', nombre: 'Caja 1', tipo: 'carton', donde: 'trastero', creado: t + 1, ejemplo: true },
     { id: 'ej-c2', nombre: 'Caja 2', tipo: 'larga', donde: 'trastero', creado: t + 2, ejemplo: true },
-    { id: 'ej-v1', nombre: 'Vitrina', tipo: 'vitrina', donde: 'habitación', creado: t + 3, ejemplo: true },
+    { id: 'ej-v1', nombre: 'Vitrina', tipo: 'vitrina', donde: 'salón', creado: t + 3, adornos: [{ que: 'villano', balda: 2, lado: 'derecha' }, { que: 'trofeo', balda: 3, lado: 'centro' }], ejemplo: true },
   ]
   type E = [string, string, string, number, number[], string | undefined, string, string, string, number, 'abierta' | 'cerrada']
   const lista: E[] = [

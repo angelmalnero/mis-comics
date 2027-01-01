@@ -71,7 +71,7 @@ export function Coleccion({ d }: { d: Datos }) {
   )
 }
 
-function Vacia() {
+export function Vacia() {
   const [va, pon] = useState(false)
   return (
     <main className="vacia">
@@ -80,6 +80,7 @@ function Vacia() {
       <p>Soy Tomo. Apunta tus cómics y dónde los guardas, y yo te digo dónde está cada uno y qué te falta.</p>
       <a className="boton" href="#/anadir">Añadir mi primer cómic</a>
       <button className="borde" disabled={va} onClick={async () => { pon(true); try { await cargaEjemplo() } finally { pon(false) } }}>Verla con una colección de ejemplo</button>
+      <a className="enlace" href="#/ajustes">Ya la tengo en otro aparato</a>
       <a className="enlace" href="#/ajustes">Recuperar una copia</a>
     </main>
   )

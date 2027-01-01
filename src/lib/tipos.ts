@@ -53,16 +53,20 @@ export type Tomo = {
   mod?: number
 }
 
-export const TIPOS_SITIO = {
-  madera: 'Estantería de madera',
-  metal: 'Estantería metálica',
-  vitrina: 'Vitrina',
-  carton: 'Caja de cartón',
-  larga: 'Caja larga de grapas',
-} as const
-export type TipoSitio = keyof typeof TIPOS_SITIO
+/** Cómo se llaman y qué miden está en `muebles.ts`. Los nombres de aquí se guardan: no cambiarlos. */
+export type TipoSitio = 'madera' | 'blanca' | 'negra' | 'metal' | 'cubos' | 'expositor' | 'vitrina' | 'carton' | 'larga' | 'plastico'
+/** Balda 0 es encima del mueble; la 1, la de arriba */
+export type Adorno = { que: string; balda: number; lado: 'izquierda' | 'centro' | 'derecha' }
 
-export type Sitio = { id: string; nombre: string; tipo: TipoSitio; donde: string; creado: number; ejemplo?: boolean; mod?: number }
+export type Sitio = {
+  id: string; nombre: string; tipo: TipoSitio; donde: string; creado: number
+  adornos?: Adorno[]
+  /** Tiras de luz en las baldas */
+  luz?: boolean
+  /** Obra cuya portada va pegada en el frente de la caja. Se guarda cuál es, no la imagen */
+  frontal?: string
+  ejemplo?: boolean; mod?: number
+}
 
 export type Datos = { obras: Obra[]; tomos: Tomo[]; sitios: Sitio[] }
 

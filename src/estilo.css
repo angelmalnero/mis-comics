@@ -87,25 +87,45 @@ main { padding-bottom: calc(var(--menu) + 24px); min-height: 100vh }
 .lista { list-style: none; padding: 0; margin: 10px 0 } .lista li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; min-height: 58px; border-bottom: 1px solid rgba(255, 246, 228, .2) }
 .contenido a { flex: 1; text-decoration: none } .contenido a span { display: block; color: var(--suave) }
 
-.sitios { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(158px, 46%), 1fr)); gap: 30px 18px; padding: 34px 0 30px }
-.sitio { text-decoration: none } .sitio strong { display: block; font: 400 21px/1.1 var(--titulo); margin-top: 14px } .sitio > span { color: var(--suave); font-size: 15px }
-.mueble { position: relative; aspect-ratio: 1; width: 100%; container-type: inline-size }
-.estante { display: flex; flex-direction: column; border: solid #8a5128; border-width: 4cqw 4.5cqw 0; border-radius: 3px 3px 0 0; background: #4a2413; gap: 0; border-width: 7px 8px 0 }
-.nivel { flex: 1; min-height: 0; display: flex; align-items: flex-end; border-bottom: 8px solid #a9663a; padding: 7% 3% 0; overflow: hidden }
-.nivel i { flex: 0 0 calc(100% / var(--w)); border-radius: 1px 1px 0 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), inset 3px 0 0 rgba(255, 255, 255, .22); position: relative } .nivel i::after { content: ''; position: absolute; left: 20%; right: 20%; top: 16%; height: 9%; background: rgba(255, 246, 228, .75) }
-.nivel i.par::after { top: 24% }
-.metal { border-color: #7d8d99; background: #26313a } .metal .nivel { border-bottom-color: #9fb0bc }
-.metal::before, .metal::after { content: ''; position: absolute; top: 0; bottom: 0; width: 3px; background: repeating-linear-gradient(180deg, #38464f 0 4px, transparent 4px 11px) } .metal::before { left: -6px } .metal::after { right: -6px }
-.vitrina { border-color: #d9b36a; background: #17313a } .vitrina .nivel { border-bottom-color: #d9b36a; gap: 6%; justify-content: center; padding: 5% 6% 0 } .vitrina .cara { height: 100%; aspect-ratio: 2/3 } .vitrina .portada { height: 100%; width: auto }
-.puertas { position: absolute; inset: 0 0 8px; border: 2px solid #f0d49a; background: linear-gradient(90deg, transparent calc(50% - 1.5px), #f0d49a 0 calc(50% + 1.5px), transparent 0) } .puertas::before, .puertas::after { content: ''; position: absolute; top: 46%; width: 4px; height: 14%; background: #f0d49a; left: calc(50% - 10px) } .puertas::after { left: calc(50% + 6px) }
-.mueble { --k: #cf9250; --k2: #b37738; --k3: #e8c593 } .mueble.larga { --k: #dccfb8; --k2: #b8a98e; --k3: #fff6e4 }
-div.carton:not(.mueble) { position: absolute; inset: 44% 6% 0; background: linear-gradient(180deg, var(--k2) 0 5px, var(--k) 5px); display: grid; place-items: center }
-.mueble .carton b { position: relative; background: var(--papel); color: #3a0d19; font: 400 10.5cqw/1.15 var(--titulo); padding: 3cqw 5cqw; max-width: 86%; text-align: center; overflow-wrap: anywhere } .mueble .carton b:empty { padding: 5cqw 16cqw }
-.cinta { position: absolute; inset: 0 calc(50% - 5cqw); background: var(--k3) } .asa { position: absolute; bottom: 9%; left: calc(50% - 9cqw); width: 18cqw; height: 5cqw; border-radius: 3cqw; background: rgba(0, 0, 0, .45) }
-.solapa { position: absolute; top: 34%; height: 11%; width: 25%; background: var(--k2) } .s1 { left: 6%; transform-origin: 0 100%; transform: rotate(-24deg) skewX(-20deg) } .s2 { right: 6%; transform-origin: 100% 100%; transform: rotate(24deg) skewX(20deg) }
-.asoman { position: absolute; inset: 4% 14% 40%; overflow: hidden } .asoman span { position: absolute; width: 46%; left: calc(var(--i) / max(1, var(--m) - 1) * 54%); top: calc(4% + (var(--i) * 13%) - (var(--i) * var(--i) * 2.6%)); transform: rotate(var(--r)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4) }
-.mueble.larga .asoman { inset: 14% 10% 40% } .mueble.larga .asoman span { width: 34%; left: calc(var(--i) / max(1, var(--m) - 1) * 66%); top: calc(var(--i) * 1.6%); transform: none } .mueble.larga .solapa { display: none } .mueble.larga div.carton { inset: 50% 2% 6% } .mueble.larga .cinta { display: none }
-.unsitio { display: grid; gap: 26px; padding-top: 34px } .unsitio .mueble { max-width: 420px; margin: 0 auto; aspect-ratio: 1.05 } .grande .asoman span, .grande .nivel > * { animation: asoma .5s cubic-bezier(.3, .8, .4, 1) backwards; animation-delay: calc(var(--i, 1) * 60ms) } @keyframes asoma { from { translate: 0 60% } }
+@property --cm { syntax: '<length>'; inherits: true; initial-value: 6px }
+.casa, .vista { container-type: inline-size } main.casa { overflow-x: clip; background: #7c202e url(arte/pared.webp) 0 0 / 512px; padding-top: env(safe-area-inset-top) }
+.letrero { display: flex; align-items: center; justify-content: space-between; padding-top: 18px; padding-bottom: 8px } .letrero h1 { font-size: 38px }
+.sala { --cm: calc(100cqw / 64.5) } .sala h2 { padding-top: 14px } .sala h2::first-letter { text-transform: uppercase }
+.suelos { display: flex; flex-wrap: wrap }
+.sitio { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-decoration: none; padding: 30px 0 calc(5 * var(--cm)); border: 0; background: none; flex: 1 1 calc(64 * var(--cm)); isolation: isolate }
+.sitio.decaja, .sitio.monton { flex-basis: calc(32 * var(--cm)) }
+.sitio::before { content: ''; position: absolute; z-index: -2; inset: auto -1px 0; height: calc(18 * var(--cm)); background: url(arte/suelo.webp) 50% 0 / auto 100% }
+.sitio::after { content: ''; position: absolute; z-index: -1; inset: auto -1px calc(18 * var(--cm)); height: calc(5 * var(--cm)); background: linear-gradient(180deg, #a43b49 0 4%, #8c2937 5% 90%, #4d121c 96%); box-shadow: 0 -1px 2px rgba(0, 0, 0, .35) }
+.sitio:focus-visible { outline-offset: -4px }
+.placa { position: absolute; z-index: 2; left: 50%; translate: -50% 0; bottom: calc(6.3 * var(--cm)); max-width: calc(52 * var(--cm)); background: #f3e8cf; color: #2c130c; border-radius: 2px; padding: 3px 12px 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(90, 50, 20, .35); display: flex; gap: 9px; align-items: baseline; font-size: 13px; line-height: 1.25; white-space: nowrap } .placa strong { font: 400 17px/1.2 var(--titulo); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto } .placa span { flex: none }
+.decaja .placa, .monton .placa { display: block; text-align: center; max-width: calc(18 * var(--cm)); padding: 4px 8px 5px; bottom: calc(7.5 * var(--cm)) } .decaja .placa strong, .monton .placa strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; font-size: 16px }
+.masmuebles, .primero { padding-top: 26px; padding-bottom: 10px; display: grid; gap: 16px; justify-items: start } .primero p { font-size: 19px; max-width: 36ch }
+
+.mueble { position: relative; flex: none } .mueble img { display: block } .mueble .portada { height: 100%; aspect-ratio: auto; border-radius: 1px 2px 2px 1px }
+.libreria { filter: drop-shadow(0 calc(1 * var(--cm)) calc(1 * var(--cm)) rgba(20, 2, 5, .5)) } .parte { width: 100% } .encima { position: relative }
+.nivel { position: relative; background-size: 100% 100% } .encaja { position: absolute; left: 0; right: 0; height: 0 }
+.encaja .canto, .encaja .cara { position: absolute; bottom: 0 } .adorno { position: absolute; bottom: calc(-1.5 * var(--cm)); pointer-events: none }
+.encima .adorno { bottom: calc(-1.9 * var(--cm)) }
+.mueble .canto { background: linear-gradient(90deg, rgba(0, 0, 0, .5), rgba(255, 255, 255, .24) 14%, rgba(255, 255, 255, .03) 38%, rgba(0, 0, 0, .08) 72%, rgba(0, 0, 0, .55)) var(--c); border-radius: 1.5px 1.5px 0 0; color: var(--papel); display: flex; flex-direction: column; align-items: center; overflow: hidden; text-decoration: none }
+.mueble .canto i { width: 100%; flex: none; height: 19%; background-size: cover; background-position: 50% 30%; opacity: .9; -webkit-mask: linear-gradient(90deg, rgba(0, 0, 0, .5), #000 20% 75%, rgba(0, 0, 0, .45)); mask: linear-gradient(90deg, rgba(0, 0, 0, .5), #000 20% 75%, rgba(0, 0, 0, .45)) }
+.mueble .canto span { flex: 1; writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; font-weight: 800; font-size: min(calc(var(--w) * .56 * var(--cm)), calc(1.9 * var(--cm))); line-height: 1.1; margin: calc(.7 * var(--cm)) 0 }
+.mueble .canto b { font: 400 min(calc(var(--w) * .6 * var(--cm)), calc(2.4 * var(--cm)))/1 var(--titulo); margin-bottom: calc(.8 * var(--cm)) }
+.mueble .cara { box-shadow: -1px 0 2px rgba(0, 0, 0, .45), 1px 0 0 rgba(0, 0, 0, .35) } .mueble .cara::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .3), rgba(255, 255, 255, .2) 3%, transparent 8%, transparent 60%, rgba(0, 0, 0, .12)); pointer-events: none }
+.encaja:has(.canto, .cara)::before { content: ''; position: absolute; inset: calc(-.5 * var(--cm)) 4% auto; height: calc(.6 * var(--cm)); background: rgba(0, 0, 0, .35); filter: blur(calc(.35 * var(--cm))) }
+.tira { position: absolute; inset: 0 3.33% 6.25%; background: radial-gradient(75% 95% at 50% 0, rgba(255, 214, 145, .5), rgba(255, 190, 110, .12) 60%, transparent), linear-gradient(180deg, #fff3d6 0 1.2%, transparent 1.2%); mix-blend-mode: screen; pointer-events: none }
+.puertas { position: absolute; pointer-events: none; background: linear-gradient(90deg, transparent calc(50% - 1px), rgba(0, 0, 0, .55) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(112deg, transparent 12%, rgba(255, 255, 255, .13) 12.200% 24%, transparent 24.200% 28%, rgba(255, 255, 255, .08) 28.200% 32%, transparent 32.200% 62%, rgba(255, 255, 255, .1) 62.200% 74%, transparent 74.200%) }
+.puertas::after { content: ''; position: absolute; left: calc(50% - 1.4 * var(--cm)); top: 48%; width: calc(2.8 * var(--cm)); height: calc(2 * var(--cm)); border-radius: 2px; background: radial-gradient(circle at 50% 50%, #2b2b2b 0 18%, transparent 20%), linear-gradient(160deg, #f2f2f0, #8b8d90); box-shadow: 0 1px 2px rgba(0, 0, 0, .6) }
+.caja > img { position: absolute; bottom: calc(-3 * var(--cm)); left: calc(-4 * var(--cm)); max-width: none; pointer-events: none } .caja .cara { position: absolute; translate: 0 calc(3 * var(--cm)) }
+.caja .cara { translate: 0 0; margin-bottom: calc(-3 * var(--cm)) } .pegada { position: absolute; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35) }
+.sitio:has(.pegada) .placa { bottom: calc(5.4 * var(--cm)); padding: 1px 7px 2px; font-size: 12px } .sitio:has(.pegada) .placa strong { font-size: 14px; -webkit-line-clamp: 1 }
+.pila { display: flex; flex-direction: column-reverse; align-items: center; width: calc(26 * var(--cm)) } .pila i { width: 100%; height: calc(2.1 * var(--cm)); font: 800 calc(1.35 * var(--cm))/calc(2.1 * var(--cm)) 'Albert Sans', sans-serif; color: var(--papel); text-align: left; padding: 0 calc(1 * var(--cm)); overflow: hidden; white-space: nowrap; border-radius: 1px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -2px 2px rgba(0, 0, 0, .4), 0 1px 2px rgba(0, 0, 0, .5) }
+.pila .grapa { height: calc(1 * var(--cm)); font-size: 0 } .pila .omnibus { height: calc(5.4 * var(--cm)); font-size: calc(2.2 * var(--cm)); line-height: calc(5.4 * var(--cm)) } .pila .dura { height: calc(2.9 * var(--cm)); line-height: calc(2.9 * var(--cm)) }
+.monton { color: inherit } .sitio.monton { padding-top: 70px } .monton .placa { max-width: none } .monton .pila { margin-bottom: calc(5.5 * var(--cm)) } .monton .placa { bottom: calc(3 * var(--cm)) }
+
+.unsitio { display: grid; gap: 26px; align-items: start } .unsitio .botones { gap: 8px } .unsitio .botones > * { padding: 0 14px } .vista { overflow: hidden; margin: 0 -20px; background: #7c202e url(arte/pared.webp) 0 0 / 512px } .vista > div { --cm: calc(100cqw / 65); padding: 26px 0 22px; display: grid; justify-items: center } .vista.decaja > div { --cm: calc(100cqw / 48); padding-bottom: calc(4 * var(--cm)) }
+.poner { position: absolute; translate: -50% 0; bottom: 6px; min-width: 48px; min-height: 48px; padding: 0 8px; border: 2px dashed var(--papel); border-radius: 8px; background: rgba(30, 5, 10, .78); font-weight: 800; font-size: 14px; z-index: 3 } .decorando { display: grid; gap: 8px; margin-top: 16px }
+.borde[aria-pressed=true] { background: var(--papel); color: var(--fondo) }
+.tipos button { container-type: inline-size; justify-items: center } .tipos .mueble { --cm: calc(100cqw / 62); align-self: end } .tipos .caja { --cm: calc(100cqw / 48); margin-top: 6px } .adornos img { height: 84px; max-width: 100%; object-fit: contain } .pegatinas .portada { width: 70px }
 
 .hoja { border: 0; padding: 0; margin: auto auto 0; width: min(560px, 100%); max-width: none; max-height: 92vh; background: var(--granate); color: inherit; border-top: 3px solid var(--papel); overflow-y: auto } .hoja::backdrop { background: rgba(20, 4, 10, .7) }
 .hoja[open] { animation: sube .25s ease-out } @keyframes sube { from { transform: translateY(40px) } }
@@ -141,7 +161,7 @@ input[type=checkbox] { width: 26px; min-height: 26px; height: 26px; margin: 0; a
 .charla { background: var(--fondo); padding-bottom: calc(var(--menu) + 90px) } .cmascota { background: var(--cereza); display: flex; justify-content: center; align-items: flex-end; height: 268px; padding-top: env(safe-area-inset-top); overflow: hidden } .cmascota .mascota { width: 150px }
 .charla [aria-live] > div { scroll-margin: 16px 0 calc(var(--menu) + 96px) }
 .digo { margin: 24px 0 12px auto; width: fit-content; max-width: 85%; background: var(--papel); color: var(--fondo); padding: 11px 16px; border-radius: 12px 12px 2px 12px; font-weight: 600 } .dice { max-width: 560px; font-size: 19px; line-height: 1.4 } .dice:first-child { padding-top: 28px }
-.dsitio { display: grid; grid-template-columns: 108px 1fr; gap: 16px; align-items: center; margin-top: 14px; font-weight: 800 } .ideas { display: flex; flex-wrap: wrap; gap: 8px; padding: 26px 0 } .ideas button { background: none; border: 2px solid rgba(255, 246, 228, .55); border-radius: 8px; padding: 9px 14px; min-height: 48px; font-weight: 600; font-size: 16px; text-align: left }
+.dsitio { --cm: 1.75px; display: grid; grid-template-columns: 108px 1fr; gap: 16px; align-items: center; margin-top: 14px; font-weight: 800 } .ideas { display: flex; flex-wrap: wrap; gap: 8px; padding: 26px 0 } .ideas button { background: none; border: 2px solid rgba(255, 246, 228, .55); border-radius: 8px; padding: 9px 14px; min-height: 48px; font-weight: 600; font-size: 16px; text-align: left }
 .escribe { position: fixed; inset: auto 0 var(--menu); background: var(--granate); padding: 10px 0; z-index: 80 } .escribe .ancho { display: flex; gap: 10px } .escribe input { margin: 0 }
 
 @media (min-width: 900px) {
@@ -153,9 +173,12 @@ input[type=checkbox] { width: 26px; min-height: 26px; height: 26px; margin: 0; a
   .rejilla { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); padding-inline: 20px } .puesto { padding-top: 36px; font-size: 19px } .puesto .plibro { padding: 0 34px } .puesto .balda { height: 17px; margin: 0 -1000px 14px; margin-right: -2000px } .puesto > span { font-size: 16px }
   .frentes { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 22px 14px } .sitiolibre { font-size: 36px }
   .etitulo h1 { font-size: 44px } .flecha { display: grid } .acciones { justify-content: center; gap: 36px }
-  .hoja { margin: auto; border: 3px solid var(--papel); border-radius: 8px } .faltan { grid-template-columns: 130px 1fr; padding-top: 40px } .sitios { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 34px }
-  .unsitio { grid-template-columns: 420px 1fr; gap: 56px } .charla { padding-bottom: 110px } .escribe { bottom: 0 } .compra { grid-template-columns: 80px 1fr auto }
+  .hoja { margin: auto; border: 3px solid var(--papel); border-radius: 8px } .faltan { grid-template-columns: 130px 1fr; padding-top: 40px } .vista { margin: 34px 0 0; border-radius: 4px } .unsitio > :last-child { padding-top: 34px }
+  .unsitio { grid-template-columns: minmax(0, 540px) 1fr; gap: 56px } .charla { padding-bottom: 110px } .escribe { bottom: 0 } .compra { grid-template-columns: 80px 1fr auto }
 }
 @media (prefers-reduced-motion: reduce) { *, ::after, ::before { animation: none !important; transition: none !important } }
 
 .direccion { overflow-wrap: anywhere; user-select: all }
+@container (min-width: 760px) { .sala { --cm: calc(100cqw / 130) } }
+@container (min-width: 1080px) { .sala { --cm: calc(100cqw / 194) } }
+@container (min-width: 1700px) { .sala { --cm: calc(100cqw / 258) } }

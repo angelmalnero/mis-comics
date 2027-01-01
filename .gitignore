@@ -11,3 +11,4 @@ mis-comics-*.json
 *.p12
 *.keystore
 !android/app/pruebas.keystore
+__pycache__

@@ -14,8 +14,8 @@ App personal y en español para llevar una colección de cómics. React + Vite +
 - La tienda de Panini bloquea las consultas automáticas. No saltárselo: los precios los pone el usuario y se enlaza a su buscador.
 
 ## Diseño
-- Estantería rojo cereza, plana. El volumen es solo para los libros y el color lo ponen las portadas.
-- Sin desenfoques, cristal, brillos, degradados decorativos, emojis ni letra manuscrita.
+- La pantalla principal es una habitación realista: pared rojo cereza, suelo de madera y muebles hechos en 3D. Lo pidió el usuario. El resto de pantallas sigue plano.
+- Luz, sombra y brillo solo en muebles, cómics y adornos. Nunca en botones, textos ni fondos de las demás pantallas. Sin emojis ni letra manuscrita.
 - Shrikhand para títulos y números grandes; Albert Sans para lo demás.
 - Tomo es una caja de cartón. Habla corto y claro, y si no sabe algo lo dice.
 
@@ -46,7 +46,7 @@ Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm 
 - En la APK no se registra (`src/lib/instala.ts`).
 
 ## Hecho
-Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva, varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda), encuadre de los lomos, portadas por ISBN y web sin conexión.
+Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva, varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda), encuadre de los lomos, portadas por ISBN, web sin conexión y muebles realistas con adornos.
 
 ## Estantería de una serie
 - `vistaLomos` en `src/lib/faltan.ts`: cada tomo con su portada (`Frentes`), salvo que haya panorama, encuadre o `obra.lomos` diga otra cosa. `obra.lomos` es opcional y sin índice.
@@ -56,6 +56,14 @@ Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o 
 - `obra.formato` (lista cerrada) y `obra.edicion` (texto; las conocidas, en `src/lib/formatos.ts`) son opcionales y sin índice. Sin formato se pinta como siempre.
 - Un título puede repetirse en ediciones distintas: para saber si es el mismo, `laMisma`, no comparar títulos a mano. `conNombres` añade la edición al título solo para enseñarlo; nunca se guarda ni se pasa a Editar.
 - Las grapas no llevan ISBN: su ficha no ofrece buscar portadas.
+
+## Muebles
+- La pestaña principal (`Casa`, en `src/pantallas/Almacen.tsx`) enseña los sitios por parte de la casa. La lista de siempre, con filtros, está en `#/lista`.
+- `src/lib/muebles.ts` lo mide todo en centímetros y reparte los cómics (`coloca`, `enCaja`); `src/piezas/Mueble.tsx` los pinta encima de las imágenes, a la escala que diga `--cm`. Las grapas van de frente y montadas, lo demás de canto; en vitrina y expositor, todo de frente.
+- Las imágenes de `src/arte` salen de `arte/*.py` con Blender (`pip install bpy pillow numpy`, Python 3.13): `cajas.py`, `muebles.py` y `adornos.py` dibujan en una carpeta y `monta.py` las pasa a WebP. `BORRADOR=1` va mucho más rápido. Si cambia una medida, cambiarla en los dos lados.
+- `sitio.adornos` (balda 0 es encima del mueble), `sitio.luz` y `sitio.frontal` son opcionales y sin índice: no cambian el esquema de Dexie ni el de D1. `frontal` guarda el id de la obra, nunca la imagen. Al editar un sitio, `update`, no `put`, para no perderlos.
+- Las claves de `TipoSitio` y de `ADORNOS` se guardan: no cambiarlas. Una que no se conoce se pinta como librería o no se pinta.
+- Los adornos son diseños propios. Nada de personajes de nadie: el repositorio es público.
 
 ## Encuadre de los lomos
 - `obra.encuadre` guarda el punto de la imagen que queda en el centro, el zoom y la forma de la imagen; nunca píxeles, para que valga en cualquier pantalla. Es opcional y no lleva índice, así que no cambia el esquema de Dexie ni el de D1.
