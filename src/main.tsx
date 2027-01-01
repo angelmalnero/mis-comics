@@ -4,15 +4,17 @@ import '@fontsource/albert-sans/600.css'
 import '@fontsource/albert-sans/800.css'
 import './estilo.css'
 import { App as Movil } from '@capacitor/app'
-import { Capacitor } from '@capacitor/core'
-import { Component, StrictMode, type ReactNode } from 'react'
+import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core'
+import { Component, StrictMode, useEffect, type CSSProperties, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { db, useDatos } from './lib/db'
 import { arranca, useSinc } from './lib/enchufe'
 import { cargaEjemplo } from './lib/ejemplo'
 import { preparaSinRed } from './lib/instala'
 import { DEMO } from './lib/tipos'
-import { useRuta } from './piezas/base'
+import { PAREDES, pintaPared, usePared } from './lib/pared'
+import { Aviso } from './piezas/Aviso'
+import { Viva, useRuta } from './piezas/base'
 import { conNombres } from './lib/formatos'
 import { Ajustes } from './pantallas/Ajustes'
 import { Casa, UnSitio } from './pantallas/Almacen'
@@ -32,16 +34,19 @@ const MENU = [
 const SECCION: Record<string, string> = { obra: 'lista', ajustes: '', sitio: '', almacen: '', pedido: 'faltan' }
 
 function App() {
-  const [r = '', id = '', n] = useRuta(), d = useDatos()
-  const s = useSinc()
+  const { ruta: [r = '', id = '', n], viva } = useRuta(), d = useDatos(), s = useSinc(), pared = usePared()
+  // Arriba del todo van la hora y la batería: claras si lo de debajo es oscuro
+  const oscuro = r === 'obra' || (PAREDES[pared].oscura && (r === '' || r === 'almacen' || r === 'tomo'))
+  useEffect(() => { if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style: oscuro ? SystemBarsStyle.Dark : SystemBarsStyle.Light, bar: SystemBarType.StatusBar }).catch(() => {}) }, [oscuro])
   if (!d) return <main />
   const aqui = SECCION[r] ?? r
-  return <>
+  return <Viva value={viva}>
     {s.fase === 'mal' && r !== 'ajustes' && <a className="problema" href="#/ajustes">El móvil y el ordenador no se están sincronizando. Ver por qué</a>}
-    {r === 'lista' ? <Coleccion d={d} /> : r === 'sitio' ? <UnSitio d={d} id={id} /> : r === 'obra' ? <Ficha d={d} id={id} n={+n! || undefined} /> : r === 'anadir' ? <Anadir d={d} />
+    {r === 'lista' ? <Coleccion d={d} /> : r === 'sitio' ? <UnSitio key={id} d={d} id={id} busca={n} /> : r === 'obra' ? <Ficha d={d} id={id} n={+n! || undefined} /> : r === 'anadir' ? <Anadir d={d} />
       : r === 'faltan' ? <Faltan d={conNombres(d)} /> : r === 'pedido' ? <Pedido d={conNombres(d)} /> : r === 'tomo' ? <Charla d={d} /> : r === 'ajustes' ? <Ajustes d={d} /> : <Casa d={d} />}
-    <nav className="menu" aria-label="Secciones">{MENU.map(([k, t, p]) => <a key={k} href={`#/${k}`} className={k === 'anadir' ? 'mas' : ''} aria-current={aqui === k ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg>{t}</a>)}</nav>
-  </>
+    <Aviso />
+    <nav className="menu" aria-label="Secciones" style={{ '--en': MENU.findIndex(m => m[0] === aqui) } as CSSProperties}><i className="marcador" />{MENU.map(([k, t, p]) => <a key={k} href={`#/${k}`} className={k === 'anadir' ? 'mas' : ''} aria-current={aqui === k ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg><span>{t}</span></a>)}</nav>
+  </Viva>
 }
 
 class Red extends Component<{ children: ReactNode }, { mal?: Error }> {
@@ -51,6 +56,7 @@ class Red extends Component<{ children: ReactNode }, { mal?: Error }> {
 }
 
 if (Capacitor.isNativePlatform()) Movil.addListener('backButton', () => (/^#?\/?$/.test(location.hash) ? Movil.exitApp() : history.back()))
+pintaPared()
 arranca()
 preparaSinRed()
 if (DEMO) db.obras.count().then(n => { if (!n) cargaEjemplo() })

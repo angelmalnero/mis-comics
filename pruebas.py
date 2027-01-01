@@ -48,7 +48,7 @@ with sync_playwright() as p:
     g.on('pageerror', lambda e: err.append(str(e)))
     g.goto(B); g.click('text=Añadir mi primer cómic')
     # Alta creando la caja sobre la marcha
-    g.fill('input[placeholder="Absolute Martian Manhunter"]', 'Absolute Martian Manhunter'); g.fill('input[placeholder="1-6, 8"]', '1-3, 5'); g.fill('input[placeholder="No lo sé"]', '6'); g.fill('input[placeholder="3,30"]', '3,13')
+    g.fill('input[placeholder="Absolute Martian Manhunter"]', 'Absolute Martian Manhunter'); g.click('.chicos >> text="1"'); g.click('.chicos >> text="2"'); g.click('.chicos >> text="3"'); g.click('.chicos >> text="5"'); expect(g.locator('input[placeholder="1-6, 8"]')).to_have_value('1-3, 5'); g.click('text=Más datos'); g.fill('input[placeholder="No lo sé"]', '6'); g.fill('input[placeholder="3,30"]', '3,13')
     g.select_option('label:has-text("¿Dónde lo guardas?") select', '+'); g.click('dialog >> text="Caja de cartón"'); g.fill('dialog input[placeholder^="Trastero"]', 'trastero'); g.click('dialog >> text="Crear"')
     expect(g.locator('dialog')).to_have_count(0); g.click('text=Guardar en mi colección')
     expect(g.locator('.etitulo h1')).to_have_text('Absolute Martian Manhunter'); expect(g.locator('.lista li').first).to_contain_text('Caja 1')
@@ -57,7 +57,8 @@ with sync_playwright() as p:
     g.goto(B + '#/anadir'); g.fill('input[placeholder="Absolute Martian Manhunter"]', 'absolute martian manhunter'); expect(g.locator('text=Ya la tienes')).to_be_visible(); g.fill('input[placeholder="1-6, 8"]', '4'); g.click('text=Guardar en mi colección')
     expect(g.locator('.tramo .sep p').first).to_have_text('Te falta el 6.'); print('añadir a una que ya tengo: bien')
     # Arrastrar no marca nada y encaja; no se pasa de los extremos
-    caja = g.locator('.carrusel').bounding_box(); y = caja['y'] + 150
+    quieta = lambda: g.wait_for_function('!document.activeViewTransition')
+    quieta(); caja = g.locator('.carrusel').bounding_box(); y = caja['y'] + 150
     def arrastra(dx):
         x = 195; g.mouse.move(x, y); g.mouse.down()
         for i in range(1, 9): g.mouse.move(x + dx * i / 8, y); g.wait_for_timeout(16)
@@ -89,22 +90,22 @@ with sync_playwright() as p:
     assert portadas() == {}, 'no se guarda nada antes de tiempo'
     g.click('text=Guardar 2 portadas'); expect(g.locator('dialog')).to_have_count(0); antes = portadas(); assert list(antes) == ['1', '2'] and all(x.startswith('data:image/') for x in antes.values())
     varias(foto('tomo 2.webp', 'faro-5'), foto('otra.webp', 'faro-6')); assert elegidos() == ['2', '3']; expect(g.locator('dialog .nota2')).to_have_text('Vas a cambiar la portada del tomo 2. La de ahora se pierde.')
-    g.click('dialog >> text=Cerrar'); assert portadas() == antes, 'cerrar no guarda'
+    g.click('dialog >> text=Cerrar'); expect(g.locator('dialog')).to_have_count(0); assert portadas() == antes, 'cerrar no guarda'
     g.set_input_files('.bajolomos input[type=file]', files=[{'name': 'rota.jpg', 'mimeType': 'image/jpeg', 'buffer': b'no'}, foto('tomo 2.webp', 'faro-5')]); expect(g.locator('dialog [role=alert]')).to_contain_text('rota.jpg'); g.click('text=Guardar 1 portada'); expect(g.locator('dialog')).to_have_count(0)
     ahora = portadas(); assert list(ahora) == ['1', '2'] and ahora['1'] == antes['1'] and ahora['2'] != antes['2']; print('varias portadas: bien')
     # Sacar de la caja, copia, vaciar, recuperar
     g.goto(B); expect(g.locator('.sitio .placa')).to_have_text('Caja 15 cómics'); expect(g.locator('.caja .cara')).to_have_count(5)
     # Otro mueble, con adornos y luz; editarlo no se los quita. Los cómics van de un sitio a otro y se ven dentro
-    g.click('text=Poner otro mueble'); g.click('dialog >> text="Librería negra"'); g.click('dialog >> text="Crear"'); expect(g.locator('dialog')).to_have_count(0); g.click('.demueble')
+    g.click('text=Poner otro mueble >> visible=true'); g.click('dialog >> text="Librería negra"'); g.click('dialog >> text="Crear"'); expect(g.locator('dialog')).to_have_count(0); g.click('.demueble')
     g.click('text="Decorar"'); g.click('[aria-label="Balda 1, izquierda: vacío"]'); g.click('dialog >> text="Robot de hojalata"'); expect(g.locator('dialog')).to_have_count(0); g.click('[aria-label="Encima, derecha: vacío"]'); g.click('dialog >> text="Cactus"'); g.click('text=Luz en las baldas')
     g.click('[aria-label="Encima, derecha: Cactus"]'); g.click('text=Quitar el adorno'); expect(g.locator('.adorno')).to_have_count(1); g.click('text="Ya está"'); expect(g.locator('.poner')).to_have_count(0)
     g.click('text="Editar"'); g.fill('dialog label:has-text("Nombre") input', 'La negra'); g.click('dialog >> text="Guardar"'); expect(g.locator('.cabeza h1')).to_have_text('La negra'); expect(g.locator('.adorno')).to_have_count(1); expect(g.locator('.tira')).to_have_count(3)
-    g.click('text=Meter cómics'); g.click('dialog >> text="Todos"'); g.click('dialog >> text=Cerrar'); expect(g.locator('.canto')).to_have_count(5)
+    g.click('text=Meter cómics'); g.click('dialog >> text="Todos"'); g.click('dialog >> text=Cerrar'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.canto')).to_have_count(5)
     x = g.evaluate("[document.querySelector('.adorno').getBoundingClientRect().right, Math.min(...[...document.querySelectorAll('.canto')].map(e => e.getBoundingClientRect().left))]"); assert x[1] > x[0] - 12, x
-    g.click('text="Sacar"'); expect(g.locator('text=Está vacío')).to_be_visible(); g.goto(B); expect(g.locator('.monton .placa')).to_contain_text('5 cómics'); g.click('.monton'); g.click('dialog >> text="Colocar"'); g.click('dialog >> text="Caja 1"'); expect(g.locator('text=Ya está todo en su sitio')).to_be_visible(); g.click('dialog >> text=Cerrar'); expect(g.locator('.monton')).to_have_count(0); assert g.evaluate('document.documentElement.scrollWidth') <= 390
+    g.click('text="Sacar"'); expect(g.locator('text=Está vacío')).to_be_visible(); g.goto(B); expect(g.locator('.porcolocar')).to_contain_text('5 cómics sin colocar'); g.click('.porcolocar'); g.click('dialog >> text="Colocar"'); g.click('dialog >> text="Caja 1"'); expect(g.locator('text=Ya está todo en su sitio')).to_be_visible(); g.click('dialog >> text=Cerrar'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.porcolocar')).to_have_count(0); assert g.evaluate('document.documentElement.scrollWidth') <= 390
     g.click('.decaja'); g.click('text="Decorar"'); g.click('.pegatinas button'); expect(g.locator('.pegada')).to_have_count(1)
-    g.goto(B); g.click('.demueble'); g.click('text="Editar"'); g.click('text=Quitar este sitio'); g.click('text=Sí, quitar'); g.wait_for_selector('.suelos'); expect(g.locator('.sitio')).to_have_count(1); print('muebles, adornos y cajas: bien')
-    g.goto(B + '#/almacen'); g.click('.sitio'); g.click('text=Sacar'); expect(g.locator('text=Está vacío')).to_be_visible(); g.click('text=Meter cómics'); g.click('dialog >> text=Todos'); g.click('dialog >> text=Cerrar'); expect(g.locator('.contenido li')).to_have_count(1)
+    g.goto(B); g.click('.demueble'); g.click('text="Editar"'); g.click('text=Quitar este sitio'); g.click('text=Sí, quitar'); g.wait_for_selector('.suelos'); expect(g.locator('a.sitio')).to_have_count(1); print('muebles, adornos y cajas: bien')
+    g.goto(B + '#/almacen'); g.click('a.sitio'); g.click('text=Sacar'); expect(g.locator('text=Está vacío')).to_be_visible(); g.click('text=Meter cómics'); g.click('dialog >> text=Todos'); g.click('dialog >> text=Cerrar'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.contenido li')).to_have_count(1)
     g.goto(B + '#/ajustes')
     with g.expect_download() as dl: g.click('text=Guardar copia')
     f = dl.value.path(); datos = json.load(open(f)); assert len(datos['tomos']) >= 5 and len([t for t in datos['tomos'] if t.get('portada')]) == 2 and len(datos['sitios']) == 1
@@ -121,7 +122,7 @@ with sync_playwright() as p:
     assert g.evaluate("new Promise(ok => { const r = indexedDB.open('mis-comics'); r.onsuccess = () => { const q = r.result.transaction('tomos').objectStore('tomos').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result.filter(t => t.isbn).length) } } })") == 0, 'no se guarda nada antes de tiempo'
     fila(1).get_by_text('Usar esta portada').click(); expect(g.locator('text=Guardar los ISBN')).to_be_enabled(); fila(1).get_by_text('Usar esta portada').click()
     expect(g.locator('dialog .nota2')).to_have_text('La serie no tenía portada: usará la del tomo 1.'); g.click('text=Guardar 1 portada'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.frentes img')).to_have_count(1); g.click('text=Ver los lomos'); expect(g.locator('.lomito').first).to_have_css('background-image', re.compile('data:image')); assert len(set(g.locator('.lomito').evaluate_all('l => l.map(e => getComputedStyle(e).backgroundPosition)'))) == 5, 'cada lomo, su trozo'
-    g.click('text=Buscar portadas por ISBN'); expect(g.locator('.reparto li')).to_have_count(4); expect(g.locator('.reparto input').first).to_have_value('9788416194803'); g.click('dialog >> text=Cerrar'); print('portadas por ISBN: bien')
+    g.click('text=Buscar portadas por ISBN'); expect(g.locator('.reparto li')).to_have_count(4); expect(g.locator('.reparto input').first).to_have_value('9788416194803'); g.click('dialog >> text=Cerrar'); expect(g.locator('dialog')).to_have_count(0); print('portadas por ISBN: bien')
     # Serie que sigue saliendo y sin total: se llena de uno en uno o de golpe, y cada tomo enseña su portada
     g.goto(B + '#/anadir'); g.fill('input[placeholder="Absolute Martian Manhunter"]', 'Grapas'); g.fill('input[placeholder="1-6, 8"]', '1-2'); g.click('text=Guardar en mi colección'); expect(g.locator('.etitulo h1')).to_have_text('Grapas'); pie = g.locator('.tramo .sep p').first; expect(pie).to_have_text('Sigue saliendo. El siguiente es el 3.')
     g.click('[aria-label="Tomo 3, el siguiente"]:visible >> nth=-1'); g.click('.acciones >> text=Ya lo tengo'); expect(pie).to_have_text('Sigue saliendo. El siguiente es el 4.')
@@ -134,6 +135,18 @@ with sync_playwright() as p:
     g.click('text="Editar"'); g.select_option('dialog label:has-text("Edición") select', '+'); g.fill('dialog label:has-text("¿Qué edición?") input', 'Marvel Rara'); g.click('dialog >> text="Guardar"'); expect(g.locator('.etitulo')).to_contain_text('Marvel Rara, omnibus')
     g.goto(B + '#/lista'); g.select_option('.filtros select', 'omnibus'); expect(g.locator('.puesto')).to_have_count(1); expect(g.locator('.puesto')).to_contain_text('Marvel Rara'); g.select_option('.filtros select', 'e:Marvel Rara'); expect(g.locator('.puesto')).to_have_count(1); g.select_option('.filtros select', '')
     g.goto(B + '#/tomo'); assert 'En omnibus tienes 1 cómic' in q('¿cuántos omnibus tengo?'); print('formatos y ediciones: bien')
+    # Buscar desde la portada, ver dónde está, sacarlo de la balda, moverlo, deshacer y cambiar la pared
+    g.goto(B + '#/anadir'); g.fill('input[placeholder="Absolute Martian Manhunter"]', 'gan'); g.click('.parecidas >> text=Gantz'); expect(g.locator('text=Ya la tienes')).to_be_visible(); expect(g.locator('.chicos button').first).to_be_disabled(); quieta()
+    g.goto(B); g.click('.rotulo button'); g.click('dialog >> text="Librería blanca"'); g.fill('dialog label:has-text("Nombre") input', 'La blanca'); g.click('dialog >> text="Crear"'); expect(g.locator('.tostada')).to_contain_text('La blanca'); expect(g.locator('dialog')).to_have_count(0)
+    g.goto(B + '#/lista'); g.click('.puesto:has-text("Gantz")'); g.click('text=Guardar en un sitio'); g.click('dialog >> text="Todos los que tengo"'); g.click('dialog >> text="La blanca"'); expect(g.locator('.lista li').first).to_contain_text('La blanca')
+    g.goto(B); quieta(); g.fill('.buscar input', 'gantz 3'); expect(g.locator('.hallados li')).to_have_count(1); expect(g.locator('.hallados')).to_contain_text('La blanca'); g.click('text=Ver dónde'); expect(g.locator('.esta')).to_have_count(5); expect(g.locator('.esta')).to_have_count(0); quieta()
+    g.locator('.canto').nth(2).click(); expect(g.locator('.sacado')).to_contain_text('Tomo 3'); g.click('.sacado >> text=Mover'); g.click('dialog >> text="Caja 1"'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.sacado')).to_have_count(0); expect(g.locator('.canto')).to_have_count(4)
+    g.click('text="Sacar"'); expect(g.locator('.canto')).to_have_count(0); g.click('.tostada >> text=Deshacer'); expect(g.locator('.canto')).to_have_count(4)
+    g.click('text="Decorar"'); g.click('[aria-label="Noche"]'); pared = lambda: g.evaluate("getComputedStyle(document.querySelector('.casa, .vista')).backgroundColor"); g.goto(B); g.reload(); g.wait_for_selector('.casa'); assert pared() == 'rgb(44, 53, 80)', pared()
+    # Al volver, la habitación sale a la misma altura
+    g.set_viewport_size({'width': 390, 'height': 560}); g.evaluate('scrollTo(0, 300)'); y = g.evaluate('scrollY'); assert y > 50; g.locator('a.sitio').first.evaluate('e => e.click()'); expect(g.locator('.vista')).to_be_visible(); quieta(); g.click('[aria-label="Volver"]'); expect(g.locator('.sala').first).to_be_visible(); quieta(); assert abs(g.evaluate('scrollY') - y) < 3, (y, g.evaluate('scrollY')); g.set_viewport_size({'width': 390, 'height': 844}); print('buscar, sacar, mover, deshacer y pared: bien')
+    # Con las animaciones quitadas todo se ve y las hojas se cierran
+    r = b.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce'); r.on('pageerror', lambda e: err.append(str(e))); r.goto(B); r.click('text=Verla con'); r.wait_for_selector('.sala'); assert r.evaluate("document.getAnimations().length") == 0; r.click('a.sitio'); expect(r.locator('.canto').first).to_be_visible(); r.click('text=Meter cómics'); r.click('dialog >> text=Cerrar'); expect(r.locator('dialog')).to_have_count(0); r.close(); print('sin animaciones: bien')
     # Encuadre de los lomos: ratón, rueda, dos dedos y teclado, en directo
     g.goto(B + '#/ajustes'); g.click('text=Poner el ejemplo'); expect(g.locator('text=Quitar el ejemplo')).to_be_visible(); g.goto(B + '#/obra/ej-noche/1'); g.click('text=Ver los lomos'); g.wait_for_selector('.lomito'); g.wait_for_timeout(500)
     como = lambda: g.locator('.lomito').first.evaluate("e => { const s = getComputedStyle(e); return s.backgroundSize + ' / ' + s.backgroundPosition }"); medida = lambda: float(como().split('px')[0]); de_serie = como()

@@ -4,7 +4,7 @@ Mi colección de cómics: qué tengo, qué me falta y en qué caja está.
 
 <p><img src="docs/coleccion.png" width="230" alt="La estantería con los cómics"> <img src="docs/carrusel.png" width="230" alt="Carrusel de tomos de una serie"> <img src="docs/almacen.png" width="230" alt="Cajas y estanterías"> <img src="docs/tomo.png" width="230" alt="Tomo dice dónde está un cómic"></p>
 
-- **Muebles:** la pantalla principal. Librerías, vitrinas, expositores y cajas realistas con tus cómics dentro, a su tamaño. Se decoran con adornos y luz, y en las cajas se pega una portada. Cada tomo sabe dónde está.
+- **Muebles:** la pantalla principal. Librerías, vitrinas, expositores y cajas realistas con tus cómics dentro, a su tamaño. Se decoran con adornos y luz, y en las cajas se pega una portada. Toca un cómic para sacarlo de la balda, busca uno y la app te enseña dónde está. El color de la pared lo eliges tú.
 - **Colección:** series y tomos únicos, con carrusel 3D y una estantería donde cada número enseña su portada.
 - **Formato y edición:** grapa, tapa blanda fina, tapa blanda, tapa dura u omnibus, y la línea de Marvel (Must-Have, Deluxe, Gold…) u otra que escribas. El mismo título en dos ediciones son dos cómics. Se filtra por ellos en la colección.
 - **Series que siguen saliendo:** siempre hay un hueco para el siguiente, y «Añadir números» apunta muchos de golpe. No hace falta saber cuántos serán.

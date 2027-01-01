@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SUGERENCIAS, responde, type Respuesta } from '../lib/preguntas'
 import type { Datos } from '../lib/tipos'
+import { Icono } from '../piezas/base'
 import { Mascota } from '../piezas/Mascota'
 import { Mueble } from '../piezas/Mueble'
 import { piezasDe } from '../lib/muebles'
@@ -18,8 +19,7 @@ export function Charla({ d }: { d: Datos }) {
   const ideas = [d.obras[0] && `¿Dónde está ${d.obras[0].titulo}?`, d.sitios[0] && `¿Qué hay en ${d.sitios[0].nombre}?`, ...SUGERENCIAS].filter(Boolean) as string[]
   return (
     <main className="charla">
-      <div className="cmascota"><Mascota gesto={noSabe ? 'duda' : u ? 'contento' : 'quieto'} saca={tomo?.portada ?? u?.obra?.portada} /></div>
-      <div className="balda" aria-hidden="true" />
+      <div className="enlahabitacion cmascota"><Mascota gesto={noSabe ? 'duda' : u ? 'contento' : 'quieto'} saca={tomo?.portada ?? u?.obra?.portada} /></div>
       <div className="ancho">
         <div aria-live="polite">
           {!turnos.length && <div className="dice"><p>Soy Tomo. Pregúntame dónde está un cómic, qué te falta o qué pedir este mes.</p></div>}
@@ -37,7 +37,7 @@ export function Charla({ d }: { d: Datos }) {
         <div className="ideas">{ideas.map(s => <button key={s} onClick={() => pregunta(s)}>{s}</button>)}</div>
         <div ref={fin} />
       </div>
-      <form className="escribe" onSubmit={e => { e.preventDefault(); pregunta(txt) }}><div className="ancho"><input aria-label="Pregunta a Tomo" placeholder="¿Dónde está…?" value={txt} onChange={e => ponTxt(e.target.value)} enterKeyHint="send" /><button className="boton">Preguntar</button></div></form>
+      <form className="escribe" onSubmit={e => { e.preventDefault(); pregunta(txt) }}><div className="ancho"><input aria-label="Pregunta a Tomo" placeholder="¿Dónde está…?" value={txt} onChange={e => ponTxt(e.target.value)} enterKeyHint="send" /><button className="boton" aria-label="Preguntar"><Icono que="lupa" /></button></div></form>
     </main>
   )
 }
