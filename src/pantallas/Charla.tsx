@@ -3,7 +3,7 @@ import { SUGERENCIAS, responde, type Respuesta } from '../lib/preguntas'
 import type { Datos } from '../lib/tipos'
 import { Mascota } from '../piezas/Mascota'
 import { Mueble } from '../piezas/Mueble'
-import { piezasDe } from './Almacen'
+import { piezasDe } from '../lib/muebles'
 import { ListaPedido } from './Faltan'
 
 type Turno = { p: string; r: Respuesta }

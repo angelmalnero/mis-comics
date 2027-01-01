@@ -19,7 +19,7 @@ import { Reparto } from './Reparto'
 
 export function Ficha({ d, id, n }: { d: Datos; id: string; n?: number }) {
   const obra = d.obras.find(o => o.id === id)
-  if (!obra) return <main><Cabeza titulo="Este cómic ya no está" vuelve="" /></main>
+  if (!obra) return <main><Cabeza titulo="Este cómic ya no está" vuelve="lista" /></main>
   return <Dentro key={obra.id} d={d} obra={obra} n={n} />
 }
 
@@ -176,7 +176,7 @@ function Editar({ obra, mios, cierra }: { obra: Obra; mios: number[]; cierra: ()
       {v.portada && <img className="previa" src={v.portada} alt="Portada actual" />}
       {mal && <p className="mal" role="alert">{mal}</p>}
       <button className="boton" onClick={guarda}>Guardar</button>
-      {borra ? <div className="confirma"><p>Se borra «{obra.titulo}» con sus {mios.length} tomos y notas. No se puede deshacer.</p><button className="borde" onClick={async () => { await borraObra(obra.id); location.hash = '#/' }}>Sí, borrar</button></div> : <button className="enlace" onClick={() => ponBorra(true)}>Borrar de mi colección</button>}
+      {borra ? <div className="confirma"><p>Se borra «{obra.titulo}» con sus {mios.length} tomos y notas. No se puede deshacer.</p><button className="borde" onClick={async () => { await borraObra(obra.id); location.hash = '#/lista' }}>Sí, borrar</button></div> : <button className="enlace" onClick={() => ponBorra(true)}>Borrar de mi colección</button>}
     </Hoja>
   )
 }

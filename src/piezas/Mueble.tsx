@@ -1,36 +1,72 @@
 import type { CSSProperties } from 'react'
-import type { Obra, Sitio, Tomo } from '../lib/tipos'
+import { ADORNOS, ANCHO, LADOS, LIBRE, TABLA, TIPOS_SITIO, centroDe, coloca, enCaja, tipoDe, type Cosa, type Pieza } from '../lib/muebles'
+import type { Adorno, Sitio } from '../lib/tipos'
 import { Portada } from './base'
 
-export type Pieza = { obra: Obra; tomo: Tomo }
+const ARTE = import.meta.glob<string>('../arte/*.webp', { eager: true, query: '?url', import: 'default' })
+export const arte = (n: string) => ARTE[`../arte/${n}.webp`]
+/** Centímetros del mueble a tamaño de pantalla: lo decide `--cm` */
+const cm = (n: number) => `calc(${Math.round(n * 1000) / 1000} * var(--cm))`
 
-/** Dibuja cada sitio según lo que es, con los cómics que tiene dentro. */
-export function Mueble({ sitio, piezas, grande }: { sitio: Pick<Sitio, 'tipo' | 'nombre'>; piezas: Pieza[]; grande?: boolean }) {
-  const caja = sitio.tipo === 'carton' || sitio.tipo === 'larga'
-  if (caja) {
-    const max = sitio.tipo === 'larga' ? 9 : 5
-    // Un cómic de cada título primero, para que se vea la variedad
-    const vistos = new Set<string>(), uno = piezas.filter(p => !vistos.has(p.obra.id) && vistos.add(p.obra.id)), fila = [...uno, ...piezas.filter(p => !uno.includes(p))].slice(0, max)
-    return (
-      <div className={`mueble ${sitio.tipo}` + (grande ? ' grande' : '')} aria-hidden="true">
-        <div className="asoman">{fila.map((p, i) => <span key={p.tomo.id} style={{ '--i': i, '--m': fila.length, '--r': `${((i * 37) % 9) - 4}deg` } as CSSProperties}><Portada obra={p.obra} numero={p.tomo.numero} src={p.tomo.portada} /></span>)}</div>
-        <i className="solapa s1" /><i className="solapa s2" />
-        <div className="carton"><i className="cinta" /><i className="asa" /><b>{sitio.nombre}</b></div>
-      </div>
-    )
-  }
-  const baldas = grande ? 3 : 2, caben = sitio.tipo === 'vitrina' ? 3 : grande ? 22 : 15
-  const lista = sitio.tipo === 'vitrina' ? piezas.filter((p, i) => piezas.findIndex(q => q.obra.id === p.obra.id) === i) : piezas
+type Props = {
+  sitio: Pick<Sitio, 'tipo' | 'nombre' | 'adornos' | 'luz' | 'frontal'>; piezas: Pieza[]
+  min?: number; max?: number
+  /** Cada cómic lleva a su ficha */
+  enlaces?: boolean
+  /** Enseña los huecos para adornos */
+  decora?: (balda: number, lado: Adorno['lado'], hay?: Adorno) => void
+}
+
+/** Dibuja cada sitio como es, con los cómics que tiene dentro. Los muebles son los renders de `arte/`. */
+export function Mueble(p: Props) { return TIPOS_SITIO[tipoDe(p.sitio.tipo)].caja ? <Caja {...p} /> : <Libreria {...p} /> }
+
+function Comic({ c: { pieza: { obra, tomo }, de, x, w, h }, enlaces }: { c: Cosa; enlaces?: boolean }) {
+  const st = { left: cm(x), width: cm(w), height: cm(h), '--w': w, '--c': obra.color } as CSSProperties, src = obra.portada && `url("${obra.portada}")`
+  const dentro = de === 'cara' ? <Portada obra={obra} numero={tomo.numero} src={tomo.portada} /> : <>
+    {w > 1.2 && <i style={{ backgroundImage: src || undefined }} />}<span>{obra.titulo}</span>{obra.tipo === 'serie' && <b>{tomo.numero}</b>}
+  </>
+  // El lector de pantalla y el teclado usan la lista que hay debajo: aquí habría cientos de paradas
+  return enlaces ? <a className={de} style={st} href={`#/obra/${obra.id}/${tomo.numero}`} tabIndex={-1} title={obra.tipo === 'serie' ? `${obra.titulo}, ${tomo.numero}` : obra.titulo}>{dentro}</a> : <span className={de} style={st}>{dentro}</span>
+}
+
+const Figura = ({ a, x }: { a: Adorno; x: number }) => ADORNOS[a.que] ? <img className="adorno" src={arte('a-' + a.que)} alt="" draggable={false} style={{ left: cm(x - ADORNOS[a.que].w / 2), width: cm(ADORNOS[a.que].w) }} /> : null
+
+function Libreria({ sitio, piezas, min, max, enlaces, decora }: Props) {
+  const tipo = tipoDe(sitio.tipo), niveles = coloca(piezas, sitio, { min, max }), en = (b: number) => (sitio.adornos ?? []).filter(a => a.balda === b), arriba = en(0)
+  const huecos = (b: number) => decora && LADOS.map(lado => { const hay = en(b).find(a => a.lado === lado); return (
+    <button key={lado} className="poner" style={{ left: cm(centroDe({ lado, que: hay?.que }, tipo)) }} aria-label={`${b ? `Balda ${b}` : 'Encima'}, ${lado}: ${hay ? ADORNOS[hay.que]?.nombre ?? 'adorno' : 'vacío'}`} onClick={() => decora(b, lado, hay)}>{hay ? 'Cambiar' : '+'}</button>
+  ) })
   return (
-    <div className={`mueble estante ${sitio.tipo}` + (grande ? ' grande' : '')} aria-hidden="true">
-      {Array.from({ length: baldas }, (_, b) => (
-        <div className="nivel" key={b}>
-          {lista.slice(b * caben, (b + 1) * caben).map((p, i) => sitio.tipo === 'vitrina'
-            ? <span className="cara" key={p.tomo.id}><Portada obra={p.obra} numero={p.tomo.numero} src={p.tomo.portada} /></span>
-            : <i key={p.tomo.id} style={{ background: p.obra.color, height: `${76 + ((p.obra.titulo.length * 7) % 20)}%`, '--w': caben } as CSSProperties} className={i % 2 ? 'par' : ''} />)}
+    <div className={`mueble libreria ${tipo}` + (sitio.luz ? ' conluz' : '')} aria-hidden={decora ? undefined : true} style={{ width: cm(ANCHO) }}>
+      {(!!arriba.length || decora) && <div className="encima" style={{ height: cm(Math.max(decora ? 10 : 0, ...arriba.map(a => ADORNOS[a.que]?.h ?? 0))) }}>{arriba.map(a => <Figura key={a.lado} a={a} x={centroDe(a, tipo)} />)}{huecos(0)}</div>}
+      <img className="parte" src={arte(tipo + '-remate')} alt="" draggable={false} style={{ aspectRatio: `${ANCHO} / ${TABLA}` }} />
+      {niveles.map((l, i) => (
+        <div className="nivel" key={i} style={{ height: cm(LIBRE + TABLA), backgroundImage: `url("${arte(tipo + '-balda')}")` }}>
+          <div className="encaja" style={{ bottom: cm(tipo === 'expositor' ? TABLA + 1.9 : TABLA) }}>
+            {l.map(c => <Comic key={c.pieza.tomo.id} c={c} enlaces={enlaces} />)}
+          </div>
+          <div className="encaja" style={{ bottom: cm(TABLA) }}>{en(i + 1).map(a => <Figura key={a.lado} a={a} x={centroDe(a, tipo)} />)}</div>
+          {(sitio.luz || tipo === 'vitrina') && <i className="tira" />}
+          <div className="encaja" style={{ bottom: cm(TABLA) }}>{huecos(i + 1)}</div>
         </div>
       ))}
-      {sitio.tipo === 'vitrina' && <i className="puertas" />}
+      <img className="parte" src={arte(tipo + '-zocalo')} alt="" draggable={false} style={{ aspectRatio: '60 / 7' }} />
+      {tipo === 'vitrina' && <i className="puertas" style={{ inset: `auto 0 ${cm(7)}`, height: cm(niveles.length * (LIBRE + TABLA) + TABLA) }} />}
+    </div>
+  )
+}
+
+function Caja({ sitio, piezas, enlaces }: Props) {
+  const tipo = tipoDe(sitio.tipo), { alto } = TIPOS_SITIO[tipo].caja!, f = sitio.frontal ? piezas.find(p => p.obra.id === sitio.frontal) : undefined
+  return (
+    <div className={`mueble caja ${tipo}`} aria-hidden="true" style={{ width: cm(30), height: cm(alto) }}>
+      <img src={arte(tipo + '-detras')} alt="" draggable={false} style={{ width: cm(38) }} />
+      {enCaja(piezas, tipo).map(({ pieza: p, x, y, w, h }) => {
+        const st = { left: cm(15 + x - w / 2), bottom: cm(y + 3), width: cm(w), height: cm(h) }, dentro = <Portada obra={p.obra} numero={p.tomo.numero} src={p.tomo.portada} />
+        return enlaces ? <a key={p.tomo.id} className="cara" style={st} href={`#/obra/${p.obra.id}/${p.tomo.numero}`} tabIndex={-1}>{dentro}</a> : <span key={p.tomo.id} className="cara" style={st}>{dentro}</span>
+      })}
+      <img src={arte(tipo + '-delante')} alt="" draggable={false} style={{ width: cm(38) }} />
+      {f && <span className="pegada" style={{ left: cm(10), bottom: cm(4), width: cm(10), height: cm(15) }}><Portada obra={f.obra} numero={f.tomo.numero} src={f.obra.portada ?? f.tomo.portada} /></span>}
     </div>
   )
 }

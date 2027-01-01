@@ -15,7 +15,7 @@ import { DEMO } from './lib/tipos'
 import { useRuta } from './piezas/base'
 import { conNombres } from './lib/formatos'
 import { Ajustes } from './pantallas/Ajustes'
-import { Almacen, UnSitio } from './pantallas/Almacen'
+import { Casa, UnSitio } from './pantallas/Almacen'
 import { Anadir } from './pantallas/Anadir'
 import { Charla } from './pantallas/Charla'
 import { Coleccion } from './pantallas/Coleccion'
@@ -23,13 +23,13 @@ import { Faltan, Pedido } from './pantallas/Faltan'
 import { Ficha } from './pantallas/Ficha'
 
 const MENU = [
-  ['', 'Colección', 'M4 4h4v16H4zM10 4h4v16h-4zM16.500 5l3.500-.8 2 15.300-3.500.8z'],
-  ['almacen', 'Almacén', 'M3 9h18v11H3zM3 9l3-5h12l3 5M10 9v4h4V9'],
+  ['', 'Muebles', 'M4 3h16v18H4zM4 9h16M4 15h16M8 4.500V9M11 5v4M15 10.500V15M12 11v4M8 16.500V21'],
+  ['lista', 'Colección', 'M4 4h4v16H4zM10 4h4v16h-4zM16.500 5l3.500-.8 2 15.300-3.500.8z'],
   ['anadir', 'Añadir', 'M12 5v14M5 12h14'],
   ['faltan', 'Me faltan', 'M5 4h5v16H5zM14 4h5v16h-5z'],
   ['tomo', 'Tomo', 'M4 8h16v12H4zM4 8 1.500 6M20 8l2.500-2M9 13v1.500M15 13v1.500M10 17h4'],
 ] as const
-const SECCION: Record<string, string> = { obra: '', ajustes: '', sitio: 'almacen', pedido: 'faltan' }
+const SECCION: Record<string, string> = { obra: 'lista', ajustes: '', sitio: '', almacen: '', pedido: 'faltan' }
 
 function App() {
   const [r = '', id = '', n] = useRuta(), d = useDatos()
@@ -38,8 +38,8 @@ function App() {
   const aqui = SECCION[r] ?? r
   return <>
     {s.fase === 'mal' && r !== 'ajustes' && <a className="problema" href="#/ajustes">El móvil y el ordenador no se están sincronizando. Ver por qué</a>}
-    {r === 'almacen' ? <Almacen d={conNombres(d)} /> : r === 'sitio' ? <UnSitio d={conNombres(d)} id={id} /> : r === 'obra' ? <Ficha d={d} id={id} n={+n! || undefined} /> : r === 'anadir' ? <Anadir d={d} />
-      : r === 'faltan' ? <Faltan d={conNombres(d)} /> : r === 'pedido' ? <Pedido d={conNombres(d)} /> : r === 'tomo' ? <Charla d={d} /> : r === 'ajustes' ? <Ajustes d={d} /> : <Coleccion d={d} />}
+    {r === 'lista' ? <Coleccion d={d} /> : r === 'sitio' ? <UnSitio d={d} id={id} /> : r === 'obra' ? <Ficha d={d} id={id} n={+n! || undefined} /> : r === 'anadir' ? <Anadir d={d} />
+      : r === 'faltan' ? <Faltan d={conNombres(d)} /> : r === 'pedido' ? <Pedido d={conNombres(d)} /> : r === 'tomo' ? <Charla d={d} /> : r === 'ajustes' ? <Ajustes d={d} /> : <Casa d={d} />}
     <nav className="menu" aria-label="Secciones">{MENU.map(([k, t, p]) => <a key={k} href={`#/${k}`} className={k === 'anadir' ? 'mas' : ''} aria-current={aqui === k ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg>{t}</a>)}</nav>
   </>
 }

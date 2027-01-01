@@ -23,7 +23,7 @@ def sin_conexion(b, err):
         lista = lambda: g.wait_for_function("navigator.serviceWorker.controller && navigator.serviceWorker.controller.state === 'activated'")
         guardado = lambda: g.evaluate("(async () => (await Promise.all((await caches.keys()).map(async n => (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)))).flat())()")
         apaga = lambda: (s.shutdown(), s.server_close())
-        g.goto(U); lista(); g.click('text=Verla con'); g.wait_for_selector('.rejilla')
+        g.goto(U); lista(); g.click('text=Verla con'); g.wait_for_selector('.sala')
         assert g.evaluate("fetch('/api/estado').then(r => r.json())") == {'secreto': 1}
         assert '/' in guardado() and not [x for x in guardado() if x.startswith('/api')], guardado()
         fallos = c.new_cdp_session(g).send('Page.getInstallabilityErrors')['installabilityErrors']; assert [f for f in fallos if f['errorId'] != 'in-incognito'] == [], fallos
@@ -39,7 +39,7 @@ def sin_conexion(b, err):
             if g.evaluate("(async () => { const r = await navigator.serviceWorker.getRegistration(); return (await caches.keys()).includes('mis-comics-nueva') && !r.installing && !r.waiting && r.active.state === 'activated' })()"): break
             g.wait_for_timeout(250)
         else: raise AssertionError('la versión nueva no se ha guardado')
-        s.shutdown(); s.server_close(); g.goto('about:blank'); g.goto(U); expect(g).to_have_title('Versión 2'); expect(g.locator('.puesto').first).to_be_visible()
+        s.shutdown(); s.server_close(); g.goto('about:blank'); g.goto(U); expect(g).to_have_title('Versión 2'); expect(g.locator('.sala').first).to_be_visible(); g.wait_for_function("[...document.querySelectorAll('.mueble img')].length > 9 && [...document.querySelectorAll('.parte, .caja > img, .adorno')].every(i => i.naturalWidth)")
         c.close()
     print('web sin conexión y versión nueva: bien')
 
@@ -49,7 +49,7 @@ with sync_playwright() as p:
     g.goto(B); g.click('text=Añadir mi primer cómic')
     # Alta creando la caja sobre la marcha
     g.fill('input[placeholder="Absolute Martian Manhunter"]', 'Absolute Martian Manhunter'); g.fill('input[placeholder="1-6, 8"]', '1-3, 5'); g.fill('input[placeholder="No lo sé"]', '6'); g.fill('input[placeholder="3,30"]', '3,13')
-    g.select_option('label:has-text("¿Dónde lo guardas?") select', '+'); g.fill('dialog input[placeholder^="Trastero"]', 'trastero'); g.click('dialog >> text="Crear"')
+    g.select_option('label:has-text("¿Dónde lo guardas?") select', '+'); g.click('dialog >> text="Caja de cartón"'); g.fill('dialog input[placeholder^="Trastero"]', 'trastero'); g.click('dialog >> text="Crear"')
     expect(g.locator('dialog')).to_have_count(0); g.click('text=Guardar en mi colección')
     expect(g.locator('.etitulo h1')).to_have_text('Absolute Martian Manhunter'); expect(g.locator('.lista li').first).to_contain_text('Caja 1')
     print('alta y caja: bien')
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     varias = lambda *l: (g.set_input_files('.bajolomos input[type=file]', files=list(l)), expect(g.locator('.reparto li')).to_have_count(len(l)))
     elegidos = lambda: g.locator('.reparto select').evaluate_all('l => l.map(x => x.value)')
     portadas = lambda: g.evaluate("new Promise(ok => { const r = indexedDB.open('mis-comics'); r.onsuccess = () => { const q = r.result.transaction('tomos').objectStore('tomos').getAll(); q.onsuccess = () => { r.result.close(); ok(Object.fromEntries(q.result.filter(t => t.portada).map(t => [t.numero, t.portada]))) } } })")
-    g.goto(B); g.click('.puesto'); varias(foto('IMG_0012.webp', 'faro-1'), foto('Martian Manhunter 03.webp', 'faro-3'), foto('IMG_0013.webp', 'faro-2'))
+    g.goto(B + '#/lista'); g.click('.puesto'); varias(foto('IMG_0012.webp', 'faro-1'), foto('Martian Manhunter 03.webp', 'faro-3'), foto('IMG_0013.webp', 'faro-2'))
     assert elegidos() == ['1', '3', '2'], elegidos()
     g.locator('.reparto select').first.select_option('2'); assert elegidos() == ['2', '3', '1'], elegidos(); g.locator('.reparto select').nth(1).select_option('')
     assert portadas() == {}, 'no se guarda nada antes de tiempo'
@@ -93,13 +93,24 @@ with sync_playwright() as p:
     g.set_input_files('.bajolomos input[type=file]', files=[{'name': 'rota.jpg', 'mimeType': 'image/jpeg', 'buffer': b'no'}, foto('tomo 2.webp', 'faro-5')]); expect(g.locator('dialog [role=alert]')).to_contain_text('rota.jpg'); g.click('text=Guardar 1 portada'); expect(g.locator('dialog')).to_have_count(0)
     ahora = portadas(); assert list(ahora) == ['1', '2'] and ahora['1'] == antes['1'] and ahora['2'] != antes['2']; print('varias portadas: bien')
     # Sacar de la caja, copia, vaciar, recuperar
+    g.goto(B); expect(g.locator('.sitio .placa')).to_have_text('Caja 15 cómics'); expect(g.locator('.caja .cara')).to_have_count(5)
+    # Otro mueble, con adornos y luz; editarlo no se los quita. Los cómics van de un sitio a otro y se ven dentro
+    g.click('text=Poner otro mueble'); g.click('dialog >> text="Librería negra"'); g.click('dialog >> text="Crear"'); expect(g.locator('dialog')).to_have_count(0); g.click('.demueble')
+    g.click('text="Decorar"'); g.click('[aria-label="Balda 1, izquierda: vacío"]'); g.click('dialog >> text="Robot de hojalata"'); expect(g.locator('dialog')).to_have_count(0); g.click('[aria-label="Encima, derecha: vacío"]'); g.click('dialog >> text="Cactus"'); g.click('text=Luz en las baldas')
+    g.click('[aria-label="Encima, derecha: Cactus"]'); g.click('text=Quitar el adorno'); expect(g.locator('.adorno')).to_have_count(1); g.click('text="Ya está"'); expect(g.locator('.poner')).to_have_count(0)
+    g.click('text="Editar"'); g.fill('dialog label:has-text("Nombre") input', 'La negra'); g.click('dialog >> text="Guardar"'); expect(g.locator('.cabeza h1')).to_have_text('La negra'); expect(g.locator('.adorno')).to_have_count(1); expect(g.locator('.tira')).to_have_count(3)
+    g.click('text=Meter cómics'); g.click('dialog >> text="Todos"'); g.click('dialog >> text=Cerrar'); expect(g.locator('.canto')).to_have_count(5)
+    x = g.evaluate("[document.querySelector('.adorno').getBoundingClientRect().right, Math.min(...[...document.querySelectorAll('.canto')].map(e => e.getBoundingClientRect().left))]"); assert x[1] > x[0] - 12, x
+    g.click('text="Sacar"'); expect(g.locator('text=Está vacío')).to_be_visible(); g.goto(B); expect(g.locator('.monton .placa')).to_contain_text('5 cómics'); g.click('.monton'); g.click('dialog >> text="Colocar"'); g.click('dialog >> text="Caja 1"'); expect(g.locator('text=Ya está todo en su sitio')).to_be_visible(); g.click('dialog >> text=Cerrar'); expect(g.locator('.monton')).to_have_count(0); assert g.evaluate('document.documentElement.scrollWidth') <= 390
+    g.click('.decaja'); g.click('text="Decorar"'); g.click('.pegatinas button'); expect(g.locator('.pegada')).to_have_count(1)
+    g.goto(B); g.click('.demueble'); g.click('text="Editar"'); g.click('text=Quitar este sitio'); g.click('text=Sí, quitar'); g.wait_for_selector('.suelos'); expect(g.locator('.sitio')).to_have_count(1); print('muebles, adornos y cajas: bien')
     g.goto(B + '#/almacen'); g.click('.sitio'); g.click('text=Sacar'); expect(g.locator('text=Está vacío')).to_be_visible(); g.click('text=Meter cómics'); g.click('dialog >> text=Todos'); g.click('dialog >> text=Cerrar'); expect(g.locator('.contenido li')).to_have_count(1)
     g.goto(B + '#/ajustes')
     with g.expect_download() as dl: g.click('text=Guardar copia')
     f = dl.value.path(); datos = json.load(open(f)); assert len(datos['tomos']) >= 5 and len([t for t in datos['tomos'] if t.get('portada')]) == 2 and len(datos['sitios']) == 1
     g.evaluate("indexedDB.deleteDatabase('mis-comics')"); g.reload(); g.goto(B + '#/ajustes')
     g.set_input_files('input[type=file]', files=[{'name': 'c.json', 'mimeType': 'application/json', 'buffer': open(f, 'rb').read()}]); g.click('text="Sustituir"'); expect(g.locator('text=Copia recuperada')).to_be_visible()
-    g.goto(B); expect(g.locator('.puesto')).to_have_count(1); print('copia, vaciar y recuperar: bien')
+    g.goto(B + '#/lista'); expect(g.locator('.puesto')).to_have_count(1); print('copia, vaciar y recuperar: bien')
     # Portadas por ISBN, con una Open Library de pega: encontrada, desconocida, sin descargar, grapa y mal escrita
     c.route('https://openlibrary.org/api/books**', lambda r: r.fulfill(json={'ISBN:9788415830320': {'title': 'Gantz 01', 'cover': {'large': 'https://covers.openlibrary.org/b/id/1-L.jpg'}}, 'ISBN:9788411015981': {'title': 'Cosplay 3', 'cover': {'large': 'https://covers.openlibrary.org/b/id/2-L.jpg'}}}, headers={'Access-Control-Allow-Origin': '*'}))
     c.route('https://covers.openlibrary.org/**', lambda r: r.fulfill(path='src/ejemplo/gatos.webp', content_type='image/webp', headers={'Access-Control-Allow-Origin': '*'}) if '/1-L' in r.request.url else r.abort())
@@ -121,7 +132,7 @@ with sync_playwright() as p:
     alta('grapas', 'grapa', '13'); expect(g.locator('label:has-text("Ya tienes ese título") select')).to_be_visible(); expect(g.locator('text=Ya la tienes')).to_be_visible(); g.click('text=Guardar en mi colección'); expect(g.locator('.etitulo')).to_contain_text('Grapa'); expect(g.locator('.tramo .sep h2').first).to_have_text('Tienes 13'); expect(g.locator('text=Buscar portadas por ISBN')).to_have_count(0)
     alta('Grapas', 'omnibus', '1'); expect(g.locator('text=Ya la tienes')).to_have_count(0); g.click('text=Guardar en mi colección'); expect(g.locator('.tramo .sep h2').first).to_have_text('Tienes 1'); expect(g.locator('.etitulo')).to_contain_text('Omnibus')
     g.click('text="Editar"'); g.select_option('dialog label:has-text("Edición") select', '+'); g.fill('dialog label:has-text("¿Qué edición?") input', 'Marvel Rara'); g.click('dialog >> text="Guardar"'); expect(g.locator('.etitulo')).to_contain_text('Marvel Rara, omnibus')
-    g.goto(B); g.select_option('.filtros select', 'omnibus'); expect(g.locator('.puesto')).to_have_count(1); expect(g.locator('.puesto')).to_contain_text('Marvel Rara'); g.select_option('.filtros select', 'e:Marvel Rara'); expect(g.locator('.puesto')).to_have_count(1); g.select_option('.filtros select', '')
+    g.goto(B + '#/lista'); g.select_option('.filtros select', 'omnibus'); expect(g.locator('.puesto')).to_have_count(1); expect(g.locator('.puesto')).to_contain_text('Marvel Rara'); g.select_option('.filtros select', 'e:Marvel Rara'); expect(g.locator('.puesto')).to_have_count(1); g.select_option('.filtros select', '')
     g.goto(B + '#/tomo'); assert 'En omnibus tienes 1 cómic' in q('¿cuántos omnibus tengo?'); print('formatos y ediciones: bien')
     # Encuadre de los lomos: ratón, rueda, dos dedos y teclado, en directo
     g.goto(B + '#/ajustes'); g.click('text=Poner el ejemplo'); expect(g.locator('text=Quitar el ejemplo')).to_be_visible(); g.goto(B + '#/obra/ej-noche/1'); g.click('text=Ver los lomos'); g.wait_for_selector('.lomito'); g.wait_for_timeout(500)
@@ -136,11 +147,11 @@ with sync_playwright() as p:
     g.click('text="Cancelar"'); assert como() == de_serie, 'cancelar no guarda'
     g.click('text=Encuadrar el dibujo'); g.click('text="Ampliar"'); g.click('text="Ampliar"'); g.locator('.encuadrar').focus(); g.keyboard.press('ArrowRight'); nuevo = como(); g.click('text=Guardar encuadre'); expect(g.locator('.encuadrar')).to_have_count(0); g.reload(); g.wait_for_selector('.lomito'); assert como() == nuevo, (nuevo, como())
     g.click('text=Encuadrar el dibujo'); g.click('text=Como al principio'); assert como() == de_serie; g.click('text=Guardar encuadre'); expect(g.locator('.encuadrar')).to_have_count(0); g.reload(); g.wait_for_selector('.lomito'); assert como() == de_serie
-    pc = b.new_page(viewport={'width': 1280, 'height': 860}); pc.on('pageerror', lambda e: err.append(str(e))); pc.goto(B); pc.click('text=Verla con'); pc.wait_for_selector('.rejilla'); pc.goto(B + '#/obra/ej-noche/1'); pc.click('text=Ver los lomos'); pc.click('text=Encuadrar el dibujo'); pc.wait_for_timeout(300); pc.locator('.encuadrar').scroll_into_view_if_needed()
+    pc = b.new_page(viewport={'width': 1280, 'height': 860}); pc.on('pageerror', lambda e: err.append(str(e))); pc.goto(B); pc.click('text=Verla con'); pc.wait_for_selector('.sala'); pc.goto(B + '#/obra/ej-noche/1'); pc.click('text=Ver los lomos'); pc.click('text=Encuadrar el dibujo'); pc.wait_for_timeout(300); pc.locator('.encuadrar').scroll_into_view_if_needed()
     ancho = lambda: float(pc.locator('.lomito').first.evaluate('e => getComputedStyle(e).backgroundSize').split('px')[0])
     pc.locator('.encuadrar').hover(); y = pc.evaluate('scrollY'); pc.mouse.wheel(0, -100); pc.wait_for_timeout(150); assert ancho() > 1200 and pc.evaluate('scrollY') == y; pc.close(); print('encuadrar los lomos: bien')
     # Ventana baja: las portadas no se cortan al desplazar
-    w = b.new_page(viewport={'width': 1200, 'height': 600}); w.goto(B); w.click('text=Verla con'); w.wait_for_selector('.rejilla'); w.goto(B + '#/obra/ej-faro/6'); w.wait_for_timeout(900); w.mouse.wheel(0, 300); w.wait_for_timeout(500); w.screenshot(path='/tmp/baja.png')
+    w = b.new_page(viewport={'width': 1200, 'height': 600}); w.goto(B); w.click('text=Verla con'); w.wait_for_selector('.sala'); w.goto(B + '#/obra/ej-faro/6'); w.wait_for_timeout(900); w.mouse.wheel(0, 300); w.wait_for_timeout(500); w.screenshot(path='/tmp/baja.png')
     sin_conexion(b, err)
     assert not err, err
     print('TODO BIEN'); b.close()
