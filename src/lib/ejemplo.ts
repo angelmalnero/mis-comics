@@ -1,5 +1,6 @@
 import { db } from './db'
-import { idTomo, type Formato, type Obra, type Sitio, type Tomo } from './tipos'
+import { claveSala } from './salas'
+import { idTomo, type Formato, type Obra, type Sala, type Sitio, type Tomo } from './tipos'
 
 const imagenes = import.meta.glob('../ejemplo/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 
@@ -23,6 +24,10 @@ export async function cargaEjemplo() {
     { id: 'ej-c2', nombre: 'Caja 2', tipo: 'larga', donde: 'trastero', creado: t + 2, ejemplo: true },
     { id: 'ej-v1', nombre: 'Vitrina', tipo: 'vitrina', donde: 'salón', creado: t + 3, adornos: [{ que: 'villano', balda: 2, lado: 'derecha' }, { que: 'trofeo', balda: 3, lado: 'centro' }], ejemplo: true },
   ]
+  const salas: Sala[] = [
+    { id: claveSala('salón', true), pared: 'petroleo', papel: 'listones', suelo: 'claro', alfombra: 'persa', techo: 'guirnalda', rincones: [{ tras: '', pared: 'cuadro', obra: 'ej-cobalto', suelo: 'gato' }, { tras: 'ej-e1', suelo: 'pie' }, { tras: 'ej-v1', pared: 'ventana' }], ejemplo: true },
+    { id: claveSala('trastero', true), papel: 'ladrillo', pared: 'blanca', suelo: 'terrazo', rincones: [{ tras: 'ej-c2', suelo: 'recreativa' }], ejemplo: true },
+  ]
   type E = [string, string, string, number, number[], string | undefined, string, string, string, number, 'abierta' | 'cerrada']
   const lista: E[] = [
     ['faro', 'Faro Norte', 'faro-1', 18, [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13], 'ej-e1', '#0b5f6c', 'Irene Valdés', 'Bruma', 895, 'cerrada'],
@@ -44,11 +49,12 @@ export async function cargaEjemplo() {
     ...(mios.includes(numero) ? { sitioId: id === 'faro' && numero > 9 ? 'ej-c1' : sitioId } : {}),
     ...(id === 'faro' ? { portada: img(`faro-${((numero - 1) % 6) + 1}`) } : {}),
   })))
-  await db.transaction('rw', db.obras, db.tomos, db.sitios, async () => { await db.sitios.bulkPut(sitios); await db.obras.bulkPut(obras); await db.tomos.bulkPut(tomos) })
+  await db.transaction('rw', db.obras, db.tomos, db.sitios, db.salas, async () => { await db.sitios.bulkPut(sitios); await db.salas.bulkPut(salas); await db.obras.bulkPut(obras); await db.tomos.bulkPut(tomos) })
 }
 
 export async function quitaEjemplo() {
-  await db.transaction('rw', db.obras, db.tomos, db.sitios, async () => {
+  await db.transaction('rw', db.obras, db.tomos, db.sitios, db.salas, async () => {
+    await db.salas.filter(s => !!s.ejemplo).delete()
     const ids = (await db.obras.toArray()).filter(o => o.ejemplo).map(o => o.id), cajas = (await db.sitios.toArray()).filter(s => s.ejemplo).map(s => s.id)
     await db.tomos.where('obraId').anyOf(ids).delete()
     await db.obras.bulkDelete(ids)

@@ -2,16 +2,16 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { useState } from 'react'
+import { ASPECTOS, ponAspecto, useAspecto, type Aspecto } from '../lib/aspecto'
 import { copia, lee, recupera } from '../lib/copia'
 import { cargaEjemplo, quitaEjemplo } from '../lib/ejemplo'
 import { DEMO, type Datos } from '../lib/tipos'
 import { Cabeza } from '../piezas/base'
-import { ColorPared } from '../piezas/ColorPared'
 import { Sincronizar } from './Sincronizar'
 
 export function Ajustes({ d }: { d: Datos }) {
   const [msg, pon] = useState(''), [nueva, ponNueva] = useState<Datos>()
-  const hayEjemplo = d.obras.some(o => o.ejemplo)
+  const aspecto = useAspecto(), hayEjemplo = d.obras.some(o => o.ejemplo)
   const guarda = async () => {
     const nombre = `mis-comics-${new Date().toLocaleDateString('sv')}.json`, texto = await copia()
     if (Capacitor.isNativePlatform()) {
@@ -33,7 +33,7 @@ export function Ajustes({ d }: { d: Datos }) {
           {nueva && <div className="confirma"><p>La copia tiene {nueva.obras.length} títulos y {nueva.sitios.length} sitios. Sustituirá todo lo que hay ahora.</p><div className="botones"><button className="boton" onClick={async () => { await recupera(nueva); ponNueva(undefined); pon('Copia recuperada.') }}>Sustituir</button><button className="borde" onClick={() => ponNueva(undefined)}>Dejarlo como está</button></div></div>}
           {msg && <p className="nota2" role="status">{msg}</p>}
         </section></>}
-        <section className="tramo tarjeta"><h2>Tu habitación</h2><ColorPared /></section>
+        <section className="tramo tarjeta"><h2>Aspecto</h2><div className="segmento">{(Object.keys(ASPECTOS) as Aspecto[]).map(k => <button key={k} aria-pressed={aspecto === k} onClick={() => ponAspecto(k)}>{ASPECTOS[k]}</button>)}</div><p>Automático sigue lo que tenga puesto este aparato. De noche también se apaga la luz de tus habitaciones y se encienden las lámparas.</p></section>
         <section className="tramo tarjeta"><h2>Colección de ejemplo</h2><p>Cómics inventados para ver cómo funciona todo. Quitarla no toca los tuyos.</p>
           <button className="borde" onClick={hayEjemplo ? quitaEjemplo : cargaEjemplo}>{hayEjemplo ? 'Quitar el ejemplo' : 'Poner el ejemplo'}</button></section>
       </div>

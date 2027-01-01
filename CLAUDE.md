@@ -15,7 +15,7 @@ App personal y en español para llevar una colección de cómics. React + Vite +
 
 ## Diseño
 - La pantalla principal es una habitación realista con muebles hechos en 3D. El usuario pidió después una app más bonita, limpia y animada: fondo claro, tarjetas blancas y un solo color fuerte (cereza) para el botón principal de cada pantalla. Amarillo solo para avisos y celebraciones.
-- La pared se elige (`src/lib/pared.ts`); se guarda en `localStorage`, en cada aparato, y no se sincroniza. `pared.webp` es casi blanca y el CSS la tiñe.
+- **Claro y oscuro** (`src/lib/aspecto.ts`): automático, claro u oscuro, en `localStorage` de cada aparato. Pinta `data-oscuro` en `<html>`; `index.html` hace la misma cuenta antes de pintar nada. Colores siempre con las variables de `:root` en `src/estilo.css`: `--cereza` es fondo de botón y `--guinda` letra de acento; `--sobre` va encima de `--tinta`, y `--negra` encima de blanco o amarillo fijos. De noche se apaga el cuarto (`--sombra`, `--dia`) y brilla lo que tiene `.alumbra`.
 - Luz, sombra y brillo en muebles, cómics y adornos. En el resto, sombra solo para lo que flota (menú del cómic sacado y avisos). Sin emojis ni letra manuscrita.
 - Shrikhand para títulos y números grandes; Albert Sans para lo demás.
 - Tomo es una caja de cartón. Habla corto y claro, y si no sabe algo lo dice.
@@ -34,10 +34,11 @@ Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm 
 
 ## Sincronización
 - Base de datos común en Cloudflare D1 y API en `api/worker.ts`, que sirve también la web. `wrangler.jsonc` no lleva `database_id`: se crea al desplegar. El usuario eligió esto en vez de GitHub.
-- Tablas `obras`, `tomos`, `sitios` (JSON en `datos` más columnas calculadas) y `portadas` por huella. Las crea la propia API la primera vez.
+- Tablas `obras`, `tomos`, `sitios`, `salas` (JSON en `datos` más columnas calculadas) y `portadas` por huella. Las crea la propia API la primera vez.
 - `estado.rev` sube con cada escritura. `POST /api/cambios` entra entero o nada, y da 409 si la revisión no es la última.
 - `src/lib/sinc.ts` habla con la API y mantiene la copia de cada aparato. Si `estado.base` cambia, es otra base de datos: juntar, no borrar.
 - La contraseña es el secreto `CLAVE` de Cloudflare.
+- `salas` llegó en la versión 3 de Dexie. Una base, una API o una app de antes pueden no mandarla: no es lo mismo que mandarla vacía, y no se borra nada por eso.
 - `src/lib/mezcla.ts` junta a tres bandas (aquí, fuera y la última vez que coincidieron). Gana lo más reciente; entre borrar y cambiar, gana cambiar.
 - `mod` lo ponen los ganchos de `db.ts`. No escribirlo a mano.
 - `src/lib/enchufe.ts` decide cuándo: al abrir, al volver, 3 s después de un cambio y cada minuto.
@@ -56,7 +57,7 @@ Node 24 (lo pide Capacitor 9). `npm run dev`, `npm test`, `npm run build`, `npm 
 - En la APK no se registra (`src/lib/instala.ts`).
 
 ## Hecho
-Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva, varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda), encuadre de los lomos, portadas por ISBN, web sin conexión y muebles realistas con adornos.
+Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o escáner, copias, sincronización, APK por GitHub Actions, firma definitiva, varias portadas a la vez (`src/lib/portadas.ts` propone, la pantalla enseña y solo entonces se guarda), encuadre de los lomos, portadas por ISBN, web sin conexión, muebles realistas con adornos, habitaciones decoradas y modo oscuro.
 
 ## Estantería de una serie
 - `vistaLomos` en `src/lib/faltan.ts`: cada tomo con su portada (`Frentes`), salvo que haya panorama, encuadre o `obra.lomos` diga otra cosa. `obra.lomos` es opcional y sin índice.
@@ -71,10 +72,17 @@ Colección, carrusel, lomos, almacén, Tomo, me faltan, pedido, alta con ISBN o 
 - La pestaña principal (`Casa`, en `src/pantallas/Almacen.tsx`) enseña los sitios por parte de la casa. La lista de siempre, con filtros, está en `#/lista`.
 - Cada habitación es una fila que se desliza y enseña tres baldas de cada mueble. Arriba se busca un cómic (`src/lib/busca.ts`); «Ver dónde» abre `#/sitio/id/obraId`, que lo ilumina. Dentro de un mueble, tocar un cómic lo saca (`Sacado`); el teclado y el lector de pantalla usan la lista de al lado.
 - `src/lib/muebles.ts` lo mide todo en centímetros y reparte los cómics (`coloca`, `enCaja`); `src/piezas/Mueble.tsx` los pinta encima de las imágenes, a la escala que diga `--cm`. Las grapas van de frente y montadas, lo demás de canto; en vitrina y expositor, todo de frente.
-- Las imágenes de `src/arte` salen de `arte/*.py` con Blender (`pip install bpy pillow numpy`, Python 3.13): `cajas.py`, `muebles.py` y `adornos.py` dibujan en una carpeta y `monta.py` las pasa a WebP. `BORRADOR=1` va mucho más rápido. Si cambia una medida, cambiarla en los dos lados.
+- Las imágenes de `src/arte` salen de `arte/*.py` con Blender (`pip install bpy pillow numpy fonttools brotli`, Python 3.13): `cajas.py`, `muebles.py`, `adornos.py` y `sala.py` dibujan en una carpeta y `monta.py` las pasa a WebP. `BORRADOR=1` va mucho más rápido. Si cambia una medida, cambiarla en los dos lados.
 - `sitio.adornos` (balda 0 es encima del mueble), `sitio.luz` y `sitio.frontal` son opcionales y sin índice: no cambian el esquema de Dexie ni el de D1. `frontal` guarda el id de la obra, nunca la imagen. Al editar un sitio, `update`, no `put`, para no perderlos.
 - Las claves de `TipoSitio` y de `ADORNOS` se guardan: no cambiarlas. Una que no se conoce se pinta como librería o no se pinta.
 - Los adornos son diseños propios. Nada de personajes de nadie: el repositorio es público.
+
+## Habitaciones
+- Cada parte de la casa puede tener su ficha en `salas`: pared, papel, suelo, alfombra, techo, `orden` de los muebles y `rincones` (lo que hay entre ellos). El id sale del nombre de la habitación (`claveSala`); la del ejemplo lleva `ej:` y no se sincroniza. Sin ficha se pinta como siempre, con el color que hubiera en `localStorage` (`paredDeAntes`).
+- Se cambia con `decora` y, si una habitación se queda sin muebles porque se van a otra, `mudaSala` se lleva la decoración (`src/lib/db.ts`).
+- `src/lib/salas.ts` tiene los catálogos y las reglas: `huecos` da uno a cada lado de cada mueble y no pierde lo de un mueble quitado; `reparte` cuelga lo de la pared encima de lo del suelo, o al lado si no cabe. Las claves se guardan: no cambiarlas; una que no se conoce no se pinta.
+- `src/piezas/Cuarto.tsx` la pinta, igual en la portada que en `#/sala/nombre` (`src/pantallas/Habitacion.tsx`), donde se decora. `#/sitio/id/decorar` abre un mueble ya en decorar. El cuadro guarda el id de la obra, nunca la imagen.
+- `arte/sala.py` dibuja las cosas de la habitación; `monta.py` hace además los papeles (casi blancos: el CSS los tiñe) y los suelos.
 
 ## Encuadre de los lomos
 - `obra.encuadre` guarda el punto de la imagen que queda en el centro, el zoom y la forma de la imagen; nunca píxeles, para que valga en cualquier pantalla. Es opcional y no lleva índice, así que no cambia el esquema de Dexie ni el de D1.

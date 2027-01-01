@@ -16,6 +16,30 @@ class Sirve(SimpleHTTPRequestHandler):
 def enciende(carpeta, puerto=0):
     s = ThreadingHTTPServer(('localhost', puerto), partial(Sirve, directory=carpeta)); threading.Thread(target=s.serve_forever, daemon=True).start(); return s
 
+def habitacion(g, b, err):
+    """Decorar la habitación entera, desde la portada y desde un mueble; y el modo oscuro"""
+    fondo = lambda: g.evaluate("getComputedStyle(document.querySelector('.cuarto')).backgroundColor"); dibujo = lambda: g.evaluate("getComputedStyle(document.querySelector('.cuarto')).backgroundImage")
+    g.goto(B); quieta(); sitios = g.locator('.sitio > a').count(); g.click('.rotulo >> text="Decorar"'); expect(g.locator('.brocha')).to_be_visible(); quieta()
+    g.click('.muestras >> text="Noche"'); expect(g.locator('.muestras [aria-pressed=true]')).to_have_text('Noche'); g.wait_for_timeout(600); assert fondo() == 'rgb(44, 53, 80)', fondo()
+    g.click('.segmento >> text="Papel"'); g.click('.muestras >> text="Ladrillo"'); g.click('.segmento >> text="Suelo"'); g.click('.muestras >> text="Ajedrez"'); g.click('.segmento >> text="Alfombra"'); g.click('.muestras >> text="Persa"'); g.click('.segmento >> text="Techo"'); g.click('.muestras >> text="Bombillas"')
+    expect(g.locator('.techo')).to_have_count(1); expect(g.locator('.alfombra')).to_have_count(1); assert 'papel-ladrillo' in dibujo() and 'suelo-ajedrez' in dibujo(), dibujo()
+    def abre(que): g.locator(f'[aria-label="{que}"]').first.click(); g.wait_for_selector('dialog')
+    def cerrada(): expect(g.locator('dialog')).to_have_count(0)
+    abre('En el suelo: vacío'); g.click('dialog >> text="Butaca"'); cerrada(); abre('En la pared: vacío'); g.click('dialog >> text="Cuadro con tu cómic"'); g.locator('.pegatinas button').first.click(); cerrada(); expect(g.locator('.cosa')).to_have_count(2); expect(g.locator('.lienzo .portada')).to_have_count(1)
+    abre('En el suelo: Butaca'); g.click('dialog >> text="Gato dormido"'); cerrada(); expect(g.locator('.gato')).to_have_count(1); expect(g.locator('.butaca')).to_have_count(0)
+    abre('En el suelo: Gato dormido'); g.click('dialog >> text="Quitar"'); cerrada(); expect(g.locator('.cosa')).to_have_count(1)
+    # Lo guardado sigue al recargar y sale igual en la portada
+    g.click('text="Ya está"'); expect(g.locator('.casa .cuadro')).to_have_count(1); g.reload(); g.wait_for_selector('.casa'); expect(g.locator('.casa .cuadro')).to_have_count(1); assert fondo() == 'rgb(44, 53, 80)' and 'papel-ladrillo' in dibujo(); expect(g.locator('.sitio > a')).to_have_count(sitios)
+    # Cambiar los muebles de orden, y de la habitación a un mueble por dentro
+    d = b.new_page(viewport={'width': 390, 'height': 844}, color_scheme='dark'); d.on('pageerror', lambda e: err.append(str(e))); d.goto(B); d.click('text=Verla con'); d.wait_for_selector('.sala'); d.goto(B + '#/sala/sal%C3%B3n'); nombres = lambda: d.locator('.cuarto .sitio > a').evaluate_all("l => l.map(a => a.getAttribute('aria-label'))")
+    # El resplandor de una lámpara al final no alarga la habitación
+    d.locator('[aria-label="En el suelo: vacío"]').last.click(); d.click('dialog >> text="Máquina recreativa"'); expect(d.locator('.recreativa')).to_have_count(1); d.wait_for_timeout(700); assert d.evaluate("(() => { const s = document.querySelector('.suelos'); return s.scrollWidth - s.firstElementChild.offsetWidth })()") <= 1
+    expect(d.locator('.muda')).to_have_count(2); antes = nombres(); d.locator('.muda button:not([disabled])').first.click(); d.wait_for_timeout(300); assert nombres() == antes[::-1], nombres(); d.locator('.demueble > a').first.click(); expect(d.locator('.condecora')).to_be_visible()
+    # Oscuro porque lo dice el aparato; se cambia a mano y se queda
+    color = lambda: d.evaluate("getComputedStyle(document.body).backgroundColor"); d.goto(B + '#/lista'); assert color() == 'rgb(25, 18, 23)', color()
+    d.click('[aria-label="Poner en claro"]'); expect(d.locator('[aria-label="Poner en oscuro"]')).to_be_visible(); assert color() == 'rgb(246, 244, 245)'; d.reload(); d.wait_for_selector('.puesto'); assert color() == 'rgb(246, 244, 245)'
+    d.goto(B + '#/ajustes'); d.click('text="Automático"'); d.wait_for_timeout(600); assert color() == 'rgb(25, 18, 23)'; d.emulate_media(color_scheme='light'); d.wait_for_timeout(200); assert color() == 'rgb(246, 244, 245)'; d.close(); print('decorar la habitación y modo oscuro: bien')
+
 def sin_conexion(b, err):
     with tempfile.TemporaryDirectory() as t:
         web = Path(shutil.copytree('dist', t + '/web')); s = enciende(web); puerto = s.server_port; U = f'http://localhost:{puerto}/'
@@ -97,15 +121,15 @@ with sync_playwright() as p:
     g.goto(B); expect(g.locator('.sitio .placa')).to_have_text('Caja 15 cómics'); expect(g.locator('.caja .cara')).to_have_count(5)
     # Otro mueble, con adornos y luz; editarlo no se los quita. Los cómics van de un sitio a otro y se ven dentro
     g.click('text=Poner otro mueble >> visible=true'); g.click('dialog >> text="Librería negra"'); g.click('dialog >> text="Crear"'); expect(g.locator('dialog')).to_have_count(0); g.click('.demueble')
-    g.click('text="Decorar"'); g.click('[aria-label="Balda 1, izquierda: vacío"]'); g.click('dialog >> text="Robot de hojalata"'); expect(g.locator('dialog')).to_have_count(0); g.click('[aria-label="Encima, derecha: vacío"]'); g.click('dialog >> text="Cactus"'); g.click('text=Luz en las baldas')
+    g.click('button:has-text("Decorar")'); g.click('[aria-label="Balda 1, izquierda: vacío"]'); g.click('dialog >> text="Robot de hojalata"'); expect(g.locator('dialog')).to_have_count(0); g.click('[aria-label="Encima, derecha: vacío"]'); g.click('dialog >> text="Cactus"'); g.click('text=Luz en las baldas')
     g.click('[aria-label="Encima, derecha: Cactus"]'); g.click('text=Quitar el adorno'); expect(g.locator('.adorno')).to_have_count(1); g.click('text="Ya está"'); expect(g.locator('.poner')).to_have_count(0)
     g.click('text="Editar"'); g.fill('dialog label:has-text("Nombre") input', 'La negra'); g.click('dialog >> text="Guardar"'); expect(g.locator('.cabeza h1')).to_have_text('La negra'); expect(g.locator('.adorno')).to_have_count(1); expect(g.locator('.tira')).to_have_count(3)
     g.click('text=Meter cómics'); g.click('dialog >> text="Todos"'); g.click('dialog >> text=Cerrar'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.canto')).to_have_count(5)
     x = g.evaluate("[document.querySelector('.adorno').getBoundingClientRect().right, Math.min(...[...document.querySelectorAll('.canto')].map(e => e.getBoundingClientRect().left))]"); assert x[1] > x[0] - 12, x
     g.click('text="Sacar"'); expect(g.locator('text=Está vacío')).to_be_visible(); g.goto(B); expect(g.locator('.porcolocar')).to_contain_text('5 cómics sin colocar'); g.click('.porcolocar'); g.click('dialog >> text="Colocar"'); g.click('dialog >> text="Caja 1"'); expect(g.locator('text=Ya está todo en su sitio')).to_be_visible(); g.click('dialog >> text=Cerrar'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.porcolocar')).to_have_count(0); assert g.evaluate('document.documentElement.scrollWidth') <= 390
-    g.click('.decaja'); g.click('text="Decorar"'); g.click('.pegatinas button'); expect(g.locator('.pegada')).to_have_count(1)
-    g.goto(B); g.click('.demueble'); g.click('text="Editar"'); g.click('text=Quitar este sitio'); g.click('text=Sí, quitar'); g.wait_for_selector('.suelos'); expect(g.locator('a.sitio')).to_have_count(1); print('muebles, adornos y cajas: bien')
-    g.goto(B + '#/almacen'); g.click('a.sitio'); g.click('text=Sacar'); expect(g.locator('text=Está vacío')).to_be_visible(); g.click('text=Meter cómics'); g.click('dialog >> text=Todos'); g.click('dialog >> text=Cerrar'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.contenido li')).to_have_count(1)
+    g.click('.decaja'); g.click('button:has-text("Decorar")'); g.click('.pegatinas button'); expect(g.locator('.pegada')).to_have_count(1)
+    g.goto(B); g.click('.demueble'); g.click('text="Editar"'); g.click('text=Quitar este sitio'); g.click('text=Sí, quitar'); g.wait_for_selector('.suelos'); expect(g.locator('.sitio > a')).to_have_count(1); print('muebles, adornos y cajas: bien')
+    g.goto(B + '#/almacen'); g.click('.sitio > a'); g.click('text=Sacar'); expect(g.locator('text=Está vacío')).to_be_visible(); g.click('text=Meter cómics'); g.click('dialog >> text=Todos'); g.click('dialog >> text=Cerrar'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.contenido li')).to_have_count(1)
     g.goto(B + '#/ajustes')
     with g.expect_download() as dl: g.click('text=Guardar copia')
     f = dl.value.path(); datos = json.load(open(f)); assert len(datos['tomos']) >= 5 and len([t for t in datos['tomos'] if t.get('portada')]) == 2 and len(datos['sitios']) == 1
@@ -142,11 +166,11 @@ with sync_playwright() as p:
     g.goto(B); quieta(); g.fill('.buscar input', 'gantz 3'); expect(g.locator('.hallados li')).to_have_count(1); expect(g.locator('.hallados')).to_contain_text('La blanca'); g.click('text=Ver dónde'); expect(g.locator('.esta')).to_have_count(5); expect(g.locator('.esta')).to_have_count(0); quieta()
     g.locator('.canto').nth(2).click(); expect(g.locator('.sacado')).to_contain_text('Tomo 3'); g.click('.sacado >> text=Mover'); g.click('dialog >> text="Caja 1"'); expect(g.locator('dialog')).to_have_count(0); expect(g.locator('.sacado')).to_have_count(0); expect(g.locator('.canto')).to_have_count(4)
     g.click('text="Sacar"'); expect(g.locator('.canto')).to_have_count(0); g.click('.tostada >> text=Deshacer'); expect(g.locator('.canto')).to_have_count(4)
-    g.click('text="Decorar"'); g.click('[aria-label="Noche"]'); pared = lambda: g.evaluate("getComputedStyle(document.querySelector('.casa, .vista')).backgroundColor"); g.goto(B); g.reload(); g.wait_for_selector('.casa'); assert pared() == 'rgb(44, 53, 80)', pared()
+    habitacion(g, b, err)
     # Al volver, la habitación sale a la misma altura
-    g.set_viewport_size({'width': 390, 'height': 560}); g.evaluate('scrollTo(0, 300)'); y = g.evaluate('scrollY'); assert y > 50; g.locator('a.sitio').first.evaluate('e => e.click()'); expect(g.locator('.vista')).to_be_visible(); quieta(); g.click('[aria-label="Volver"]'); expect(g.locator('.sala').first).to_be_visible(); quieta(); assert abs(g.evaluate('scrollY') - y) < 3, (y, g.evaluate('scrollY')); g.set_viewport_size({'width': 390, 'height': 844}); print('buscar, sacar, mover, deshacer y pared: bien')
+    g.set_viewport_size({'width': 390, 'height': 560}); g.evaluate('scrollTo(0, 300)'); y = g.evaluate('scrollY'); assert y > 50; g.locator('.sitio > a').first.evaluate('e => e.click()'); expect(g.locator('.vista')).to_be_visible(); quieta(); g.click('[aria-label="Volver"]'); expect(g.locator('.sala').first).to_be_visible(); quieta(); assert abs(g.evaluate('scrollY') - y) < 3, (y, g.evaluate('scrollY')); g.set_viewport_size({'width': 390, 'height': 844}); print('buscar, sacar, mover, deshacer y pared: bien')
     # Con las animaciones quitadas todo se ve y las hojas se cierran
-    r = b.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce'); r.on('pageerror', lambda e: err.append(str(e))); r.goto(B); r.click('text=Verla con'); r.wait_for_selector('.sala'); assert r.evaluate("document.getAnimations().length") == 0; r.click('a.sitio'); expect(r.locator('.canto').first).to_be_visible(); r.click('text=Meter cómics'); r.click('dialog >> text=Cerrar'); expect(r.locator('dialog')).to_have_count(0); r.close(); print('sin animaciones: bien')
+    r = b.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce'); r.on('pageerror', lambda e: err.append(str(e))); r.goto(B); r.click('text=Verla con'); r.wait_for_selector('.sala'); assert r.evaluate("document.getAnimations().length") == 0; r.click('.sitio > a'); expect(r.locator('.canto').first).to_be_visible(); r.click('text=Meter cómics'); r.click('dialog >> text=Cerrar'); expect(r.locator('dialog')).to_have_count(0); r.close(); print('sin animaciones: bien')
     # Encuadre de los lomos: ratón, rueda, dos dedos y teclado, en directo
     g.goto(B + '#/ajustes'); g.click('text=Poner el ejemplo'); expect(g.locator('text=Quitar el ejemplo')).to_be_visible(); g.goto(B + '#/obra/ej-noche/1'); g.click('text=Ver los lomos'); g.wait_for_selector('.lomito'); g.wait_for_timeout(500)
     como = lambda: g.locator('.lomito').first.evaluate("e => { const s = getComputedStyle(e); return s.backgroundSize + ' / ' + s.backgroundPosition }"); medida = lambda: float(como().split('px')[0]); de_serie = como()

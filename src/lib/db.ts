@@ -1,11 +1,13 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { idTomo, type Datos, type Obra, type Sitio, type Tomo } from './tipos'
+import { claveSala } from './salas'
+import { idTomo, type Datos, type Obra, type Sala, type Sitio, type Tomo } from './tipos'
 
 export const db = new Dexie('mis-comics') as Dexie & {
   obras: EntityTable<Obra, 'id'>
   tomos: EntityTable<Tomo, 'id'>
   sitios: EntityTable<Sitio, 'id'>
+  salas: EntityTable<Sala, 'id'>
   /** Cosas de este aparato: no van en las copias ni se sincronizan */
   aparato: EntityTable<{ clave: string; valor: any }, 'clave'>
 }
@@ -13,6 +15,7 @@ db.version(1).stores({ obras: 'id, tocado', tomos: 'id, obraId, sitioId, isbn', 
 db.version(2).stores({ aparato: 'clave' }).upgrade(async tx => {
   for (const t of ['obras', 'tomos', 'sitios']) await tx.table(t).toCollection().modify(x => { x.mod ??= x.tocado ?? x.creado ?? Date.now() })
 })
+db.version(3).stores({ salas: 'id' })
 
 /** Las escrituras que llegan de otro aparato conservan su fecha y no cuentan como cambio de aquí. */
 let deFuera = false
@@ -20,7 +23,7 @@ export async function comoLlega<T>(f: () => Promise<T>) { deFuera = true; try { 
 export const alCambiar = new Set<() => void>()
 const avisa = () => alCambiar.forEach(f => f())
 
-for (const t of [db.obras, db.tomos, db.sitios]) {
+for (const t of [db.obras, db.tomos, db.sitios, db.salas]) {
   t.hook('creating', (_, x: any) => { if (!deFuera) { x.mod = Date.now(); avisa() } })
   t.hook('updating', c => { if (!deFuera && Object.keys(c).length) { avisa(); return { mod: Date.now() } } })
   t.hook('deleting', () => { if (!deFuera) avisa() })
@@ -30,8 +33,8 @@ export const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now
 
 export function useDatos(): Datos | undefined {
   return useLiveQuery(async () => {
-    const [obras, tomos, sitios] = await Promise.all([db.obras.orderBy('tocado').reverse().toArray(), db.tomos.toArray(), db.sitios.orderBy('creado').toArray()])
-    return { obras, tomos, sitios }
+    const [obras, tomos, sitios, salas] = await Promise.all([db.obras.orderBy('tocado').reverse().toArray(), db.tomos.toArray(), db.sitios.orderBy('creado').toArray(), db.salas.toArray()])
+    return { obras, tomos, sitios, salas }
   })
 }
 
@@ -68,4 +71,24 @@ export const borraSitio = (id: string) =>
   db.transaction('rw', db.sitios, db.tomos, async () => {
     await db.tomos.where('sitioId').equals(id).modify(t => { delete t.sitioId })
     await db.sitios.delete(id)
+  })
+
+const misma = (a: string, b: string) => claveSala(a) === claveSala(b)
+
+/** Cambia la decoración de una habitación. Lo que se hace en la del ejemplo se queda en el ejemplo, salvo que ya tenga muebles tuyos. */
+export const decora = (donde: string, cambio: Partial<Sala>) =>
+  db.transaction('rw', db.salas, db.sitios, async () => {
+    const id = claveSala(donde), ej = claveSala(donde, true), [mia, suya] = await db.salas.bulkGet([id, ej])
+    const soloEjemplo = !mia && (await db.sitios.toArray()).filter(s => misma(s.donde, donde)).every(s => s.ejemplo)
+    await db.salas.put(soloEjemplo ? { ...suya, ...cambio, id: ej, ejemplo: true } : { ...(mia ?? { ...suya, ejemplo: undefined }), ...cambio, id })
+  })
+
+/** Si al último mueble de una habitación se le cambia el sitio, la decoración se va con él. */
+export const mudaSala = (de: string, a: string) =>
+  db.transaction('rw', db.salas, db.sitios, async () => {
+    if (misma(de, a) || (await db.sitios.toArray()).some(s => misma(s.donde, de))) return
+    for (const ej of [false, true]) {
+      const vieja = await db.salas.get(claveSala(de, ej)), id = claveSala(a, ej)
+      if (vieja && !(await db.salas.get(id))) { await db.salas.add({ ...vieja, id }); await db.salas.delete(vieja.id) }
+    }
   })

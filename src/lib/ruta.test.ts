@@ -9,6 +9,7 @@ it('lo que crece de una pantalla a otra', () => {
   expect(enComun(partes('#/obra/x/3'), partes('#/sitio/a'))).toBe('obra:x')
   expect(enComun(partes('#/obra/x/3'), partes('#/obra/x/4'))).toBeUndefined()
   expect(enComun(partes('#/'), partes('#/lista'))).toBeUndefined()
+  expect(enComun(partes('#/'), partes('#/sala/sal%C3%B3n'))).toBe('sala:salón'); expect(enComun(partes('#/sala/sal%C3%B3n'), partes('#/sitio/a/decorar'))).toBe('sitio:a')
 })
 it('al volver, la pantalla sale donde estaba', () => {
   const c = camino('#/')

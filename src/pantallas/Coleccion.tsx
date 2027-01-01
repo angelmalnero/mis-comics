@@ -62,7 +62,7 @@ export function Vacia() {
         <p>Apunta tus cómics y dónde los guardas. Yo te digo dónde está cada uno y cuáles te faltan.</p>
         <a className="boton" href="#/anadir">Añadir mi primer cómic</a>
         <a className="borde" href="#/ajustes">Ya la tengo en otro aparato</a>
-        <button className="enlace" disabled={va} onClick={async () => { pon(true); try { await cargaEjemplo() } finally { pon(false) } }}>Verla con una colección de ejemplo</button>
+        <button className="enlace" disabled={va} onClick={async () => { pon(true); try { await cargaEjemplo(); scrollTo(0, 0) } finally { pon(false) } }}>Verla con una colección de ejemplo</button>
       </div>
     </main>
   )

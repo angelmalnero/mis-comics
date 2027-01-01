@@ -6,6 +6,8 @@
     <meta name="theme-color" content="#f6f4f5" />
     <link rel="icon" href="./icono.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <style>html { background: #f6f4f5 } html[data-oscuro] { background: #191217 }</style>
+    <script>/* La misma cuenta que src/lib/aspecto.ts, antes de pintar nada, para que de noche no dé un fogonazo */ try { var a = localStorage.getItem('aspecto') } catch (e) {} if (a === 'oscuro' || (a !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.oscuro = ''</script>
     <title>Mis cómics</title>
   </head>
   <body>
