@@ -11,6 +11,7 @@ import { avisa } from '../piezas/Aviso'
 import { Cabeza, Hoja, Icono, Letrero, Portada, useViva } from '../piezas/base'
 import { Cuarto, Suelo, ambiente, cuenta } from '../piezas/Cuarto'
 import { Mueble, arte } from '../piezas/Mueble'
+import { Noche } from '../piezas/Noche'
 import { Vacia } from './Coleccion'
 
 let yaEntro = false
@@ -23,23 +24,28 @@ export function Casa({ d: crudo }: { d: Datos }) {
   const sin = sinColocar(d), total = sin.reduce((n, x) => n + x.n.length, 0)
   if (!d.obras.length && !d.sitios.length) return <Vacia />
   const casa = porDonde(d.sitios)
+  const salas = casa.map(g => (
+    <section className="sala" key={g.donde} aria-label={g.donde || 'Mis muebles'}>
+      <div className="ancho rotulo"><h2>{g.donde || 'Mis muebles'}</h2><a href={`#/sala/${encodeURIComponent(g.donde)}`}><Icono que="pincel" />Decorar</a></div>
+      <Cuarto d={crudo} donde={g.donde} sitios={g.sitios}>
+        <button className="sitio otro" onClick={() => ponNuevo(g.donde)}><span><Icono que="mas" /><span>Poner otro mueble</span></span></button>
+      </Cuarto>
+    </section>
+  ))
   return (
-    <main className={'casa' + (entra ? ' entra' : '')} style={ambiente(casa[0] && salaDe(d, casa[0].donde))}>
+    <main className={'casa' + (entra ? ' entra' : '')}>
+      {/* La primera habitación llena lo que queda de pantalla. Si hay más, asoma el nombre de la siguiente */}
+      <div className={'primera' + (casa.length > 1 ? ' haymas' : '')}>
       <Letrero titulo="Mis cómics" />
       {!!d.obras.length && <Buscador d={d} />}
       {!!total && !!d.sitios.length && <div className="ancho"><button className="porcolocar" onClick={() => ponSueltos(true)}>
         <span className="abanico" aria-hidden="true">{sin.slice(0, 3).map(({ o, n }) => <span key={o.id}><Portada obra={crudo.obras.find(x => x.id === o.id)!} numero={n[0]} /></span>)}</span>
         <span><strong>{total === 1 ? 'Un cómic sin colocar' : `${total} cómics sin colocar`}</strong><span>Elige en qué mueble van</span></span><Icono que="sigue" />
       </button></div>}
-      {!d.sitios.length && <section className="sala"><div className="pasillo"><Suelo><div className="sitio primero"><div className="ancho"><p>Tus cómics no tienen dónde estar. Pon la primera librería, vitrina o caja y los colocamos.</p><button className="boton" onClick={() => ponNuevo('')}>Poner el primer mueble</button></div></div></Suelo></div></section>}
-      {casa.map(g => (
-        <section className="sala" key={g.donde} aria-label={g.donde || 'Mis muebles'} style={ambiente(salaDe(d, g.donde))}>
-          <div className="ancho rotulo">{g.donde ? <h2>{g.donde}</h2> : <span />}<span className="fila"><a className="ficha1" href={`#/sala/${encodeURIComponent(g.donde)}`}><Icono que="pincel" />Decorar</a><button className="ficha1" onClick={() => ponNuevo(g.donde)}><Icono que="mas" />Mueble</button></span></div>
-          <Cuarto d={crudo} donde={g.donde} sitios={g.sitios}>
-            <button className="sitio otro" onClick={() => ponNuevo(g.donde)}><span><Icono que="mas" /><span>Poner otro mueble</span></span></button>
-          </Cuarto>
-        </section>
-      ))}
+      {!d.sitios.length && <section className="sala"><div className="pasillo"><Suelo estilo={ambiente()}><div className="sitio primero"><div className="ancho"><p>Tus cómics no tienen dónde estar. Pon la primera librería, vitrina o caja y los colocamos.</p><button className="boton" onClick={() => ponNuevo('')}>Poner el primer mueble</button></div></div><Noche /></Suelo></div></section>}
+      {salas[0]}
+      </div>
+      {salas.slice(1)}
       {nuevo !== undefined && <EditaSitio d={d} donde={nuevo} cierra={() => ponNuevo(undefined)} />}
       {sueltos && <Colocar d={d} cierra={() => ponSueltos(false)} />}
     </main>
@@ -138,7 +144,7 @@ export function UnSitio({ d: crudo, id, busca: buscada }: { d: Datos; id: string
         <div className="botones mandos">{!decora && <button className="boton" onClick={() => pon('meter')}><Icono que="meter" />Meter cómics</button>}<button className={decora ? 'boton' : 'borde'} onClick={() => { ponFuera(undefined); if (caja) pon('frontal'); else ponDecora(!decora) }}><Icono que={decora ? 'bien' : 'pincel'} />{decora ? 'Ya está' : 'Decorar'}</button>{!decora && <button className="borde" onClick={() => pon('editar')}><Icono que="lapiz" />Editar</button>}</div>
         <div ref={vista} className={'vista' + (caja ? ' decaja' : '') + (decora ? ' condecora' : '')} style={ambiente(salaDe(d, s.donde))} onClick={e => { if (!(e.target as Element).closest('button')) ponFuera(undefined) }}><div><div className="crece" style={viva}>
           <Mueble sitio={s} piezas={piezas} alTocar={decora ? undefined : p => ponFuera(fuera === p.tomo.id ? undefined : p.tomo.id)} fuera={fuera} busca={brilla} decora={decora && !caja ? (balda, lado, hay) => ponHueco({ balda, lado, hay: hay?.que }) : undefined} />
-        </div></div></div>
+        </div></div><Noche /></div>
         <div className="contodo">
           {decora ? <div className="tarjeta decorando"><p>Toca un <b>+</b> para poner un adorno. Los cómics se apartan solos.</p>{tipo !== 'vitrina' && <label className="marca interruptor"><span>Luz en las baldas</span><input type="checkbox" checked={!!s.luz} onChange={e => guarda({ luz: e.target.checked || undefined })} /></label>}<a className="enlace" href={`#/sala/${encodeURIComponent(s.donde)}`}>Decorar la habitación</a></div> : <>
           {!piezas.length && <p className="aviso">Está vacío. Pulsa «Meter cómics» y elige qué guardas aquí.</p>}

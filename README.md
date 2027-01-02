@@ -6,7 +6,7 @@ Mi colección de cómics: qué tengo, qué me falta y en qué caja está.
 
 - **Muebles:** la pantalla principal. Librerías, vitrinas, expositores y cajas realistas con tus cómics dentro, a su tamaño. Se decoran con adornos y luz, y en las cajas se pega una portada. Toca un cómic para sacarlo de la balda, busca uno y la app te enseña dónde está.
 - **Habitaciones:** cada parte de la casa se decora entera: color, papel, suelo, alfombra, techo y cosas entre los muebles, como una lámpara, una máquina recreativa o un cuadro con la portada de uno de tus cómics. También cambias los muebles de orden.
-- **Modo oscuro:** solo, cuando lo tenga puesto el aparato, o a mano con el botón de la luna. De noche se apaga el cuarto y se encienden las lámparas.
+- **Modo oscuro:** solo, cuando lo tenga puesto el aparato, o a mano con el interruptor de la pared. Al apagar, el cuarto se queda a oscuras y las lámparas se van encendiendo: cada una alumbra lo que tiene cerca.
 - **Colección:** series y tomos únicos, con carrusel 3D y una estantería donde cada número enseña su portada.
 - **Formato y edición:** grapa, tapa blanda fina, tapa blanda, tapa dura u omnibus, y la línea de Marvel (Must-Have, Deluxe, Gold…) u otra que escribas. El mismo título en dos ediciones son dos cómics. Se filtra por ellos en la colección.
 - **Series que siguen saliendo:** siempre hay un hueco para el siguiente, y «Añadir números» apunta muchos de golpe. No hace falta saber cuántos serán.

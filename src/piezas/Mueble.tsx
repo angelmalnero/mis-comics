@@ -37,7 +37,7 @@ function Comic({ c: { pieza, pieza: { obra, tomo }, de, x, w, h }, t }: { c: Cos
   </>}</Toque>
 }
 
-const Figura = ({ a, x }: { a: Adorno; x: number }) => ADORNOS[a.que] ? <img className="adorno" src={arte('a-' + a.que)} alt="" draggable={false} style={{ left: cm(x - ADORNOS[a.que].w / 2), width: cm(ADORNOS[a.que].w) }} /> : null
+const Figura = ({ a, x }: { a: Adorno; x: number }) => ADORNOS[a.que] ? <img className={'adorno ' + a.que} src={arte('a-' + a.que)} alt="" draggable={false} style={{ left: cm(x - ADORNOS[a.que].w / 2), width: cm(ADORNOS[a.que].w) }} /> : null
 
 function Libreria({ sitio, piezas, min, max, decora, ...t }: Props) {
   const tipo = tipoDe(sitio.tipo), niveles = coloca(piezas, sitio, { min, max }), en = (b: number) => (sitio.adornos ?? []).filter(a => a.balda === b), arriba = en(0)

@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ADORNOS, TIPOS_SITIO, piezasDe, tipoDe, type Pieza } from '../lib/muebles'
+import { TIPOS_SITIO, altoDe, escala, piezasDe, tipoDe, type Pieza } from '../lib/muebles'
 import { PAREDES, esPared, paredDeAntes } from '../lib/pared'
 import { ALFOMBRAS, COSAS, PAPELES, SUELOS, TECHOS, huecos, ordena, reparte, salaDe } from '../lib/salas'
 import type { Datos, Rincon, Sala, Sitio } from '../lib/tipos'
 import { Icono, Portada, calma, useViva } from './base'
 import { Mueble, arte, cm } from './Mueble'
+import { Noche } from './Noche'
 
 export const cuenta = (n: number) => (n === 0 ? 'Vacío' : n === 1 ? '1 cómic' : `${n} cómics`)
 export const papel = (k?: string) => arte(k && k !== 'lisa' && k in PAPELES ? 'papel-' + k : 'pared')
@@ -20,26 +21,33 @@ type Props = { d: Datos; donde: string; sitios: Sitio[]; /** solo al decorar: qu
 /** Una habitación entera: pared, suelo, techo, muebles y lo que hay entre ellos. Si no cabe, se pasa con el dedo o con las flechas. */
 export function Cuarto({ d, donde, sitios, alPoner, alMover, children }: Props) {
   const sala = salaDe(d, donde), l = ordena(sitios, sala?.orden), h = huecos(l, sala?.rincones), techo = TECHOS[sala?.techo ?? '']
+  // Lo más alto manda en la escala: la habitación cabe siempre entera, del techo al suelo
+  const alto = Math.max(60, ...l.map(s => altoDe(s)), ...h.map(r => { const m = reparte(r); return Math.max(m?.suelo ? COSAS[r.suelo!].h : 0, m?.pared ? m.pared.y + COSAS[r.pared!].h : 0) })), altura = Math.ceil(alto + (techo ? techo.h : 5) + 16)
   return (
-    <div className="pasillo" style={useViva('sala:' + donde)}><Suelo clase={techo ? ' contecho' : ''}>
-      {techo && <i className={'techo' + (techo.luz ? ' alumbra' : '')} style={{ height: cm(techo.h), backgroundImage: `url("${arte('s-' + sala!.techo)}")` }} />}
+    <div className="pasillo" style={{ ...useViva('sala:' + donde), '--altura': altura } as CSSProperties}><Suelo clase={techo ? ' contecho' : ''} altura={altura} estilo={ambiente(sala)}>
+      {techo && <i className={'techo' + (techo.luz ? ' alumbra' : '')} data-que={sala!.techo} style={{ height: cm(techo.h), backgroundImage: `url("${arte('s-' + sala!.techo)}")` }} />}
       {sala?.alfombra && sala.alfombra in ALFOMBRAS && <img className="alfombra" key={sala.alfombra} src={arte('s-alfombra-' + sala.alfombra)} alt="" draggable={false} />}
       <Hueco d={d} r={h[0]} alPoner={alPoner} />
       {l.map((s, i) => <Fragment key={s.id}><EnSala s={s} piezas={piezasDe(d, s.id)} mueve={alMover && { izq: i > 0, der: i < l.length - 1, va: p => alMover(s.id, p) }} /><Hueco d={d} r={h[i + 1]} alPoner={alPoner} /></Fragment>)}
       {children}
+      <Noche />
     </Suelo></div>
   )
 }
 
-export function Suelo({ children, clase = '' }: { children: ReactNode; clase?: string }) {
+export function Suelo({ children, clase = '', estilo, altura = 125 }: { children: ReactNode; clase?: string; estilo?: CSSProperties; /** centímetros del techo al suelo */ altura?: number }) {
   const r = useRef<HTMLDivElement>(null), [hay, pon] = useState({ izq: false, der: false })
   useEffect(() => {
     const e = r.current!, mira = () => { const izq = e.scrollLeft > 8, der = e.scrollLeft + e.clientWidth < e.scrollWidth - 8; pon(v => (v.izq === izq && v.der === der ? v : { izq, der })) }
     const o = new ResizeObserver(mira); o.observe(e); o.observe(e.firstElementChild!)
     e.addEventListener('scroll', mira, { passive: true }); return () => { o.disconnect(); e.removeEventListener('scroll', mira) }
   }, [])
+  useLayoutEffect(() => {
+    const e = r.current!, ajusta = () => e.style.setProperty('--cm', escala(e.clientWidth, e.clientHeight, altura) + 'px'); ajusta()
+    const o = new ResizeObserver(ajusta); o.observe(e); return () => o.disconnect()
+  }, [altura])
   const pasa = (a: number) => r.current!.scrollBy({ left: a * r.current!.clientWidth * .7, behavior: calma() ? 'auto' : 'smooth' })
-  return <><div className="suelos" ref={r}><div className={'cuarto' + clase}>{children}</div></div>
+  return <><div className="suelos" ref={r} style={estilo}><div className={'cuarto' + clase}>{children}</div></div>
     {hay.izq && <button className="flecha izq" aria-label="Lo que hay a la izquierda" onClick={() => pasa(-1)}><Icono que="sigue" /></button>}
     {hay.der && <button className="flecha der" aria-label="Lo que hay a la derecha" onClick={() => pasa(1)}><Icono que="sigue" /></button>}
   </>
@@ -50,9 +58,9 @@ function EnSala({ s, piezas, mueve }: { s: Sitio; piezas: Pieza[]; mueve?: { izq
   useEffect(() => { if (recien) r.current!.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calma() ? 'auto' : 'smooth' }) }, [])
   // Al volver de un mueble, la habitación sale por donde estaba
   useLayoutEffect(() => { if (viva) { const e = r.current!, p = e.closest('.suelos')!; p.scrollLeft = e.offsetLeft - (p.clientWidth - e.offsetWidth) / 2 } }, [])
-  const caja = !!TIPOS_SITIO[tipoDe(s.tipo)].caja, lampara = s.adornos?.some(a => a.que === 'lampara' && a.que in ADORNOS)
+  const caja = !!TIPOS_SITIO[tipoDe(s.tipo)].caja
   return (
-    <div ref={r} className={'sitio ' + (caja ? 'decaja' : 'demueble') + (recien ? ' recien' : '') + (lampara ? ' conlampara' : '')}>
+    <div ref={r} className={'sitio ' + (caja ? 'decaja' : 'demueble') + (recien ? ' recien' : '')}>
       <a href={`#/sitio/${s.id}${mueve ? '/decorar' : ''}`} aria-label={mueve ? `Decorar ${s.nombre}` : undefined}><div className="crece" style={viva}><Mueble sitio={s} piezas={piezas} max={3} />{!mueve && <span className="placa"><strong>{s.nombre}</strong><span>{cuenta(piezas.length)}</span></span>}</div></a>
       {mueve && <span className="muda"><button disabled={!mueve.izq} aria-label={`${s.nombre}, a la izquierda`} onClick={() => mueve.va(-1)}><Icono que="sigue" /></button><button disabled={!mueve.der} aria-label={`${s.nombre}, a la derecha`} onClick={() => mueve.va(1)}><Icono que="sigue" /></button></span>}
     </div>

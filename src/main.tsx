@@ -39,7 +39,7 @@ const SECCION: Record<string, string> = { obra: 'lista', ajustes: '', sitio: '',
 function App() {
   const { ruta: [r = '', id = '', n], viva } = useRuta(), d = useDatos(), s = useSinc(), noche = useOscuro()
   // Arriba del todo van la hora y la batería: claras si lo de debajo es oscuro
-  const sala = d?.sitios[0] && salaDe(d, d.sitios[0].donde), oscuro = noche || r === 'obra' || (paredDe(sala).oscura && (r === '' || r === 'almacen' || r === 'tomo'))
+  const sala = d?.sitios[0] && salaDe(d, d.sitios[0].donde), oscuro = noche || r === 'obra' || (r === 'tomo' && paredDe(sala).oscura)
   useEffect(() => { if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style: oscuro ? SystemBarsStyle.Dark : SystemBarsStyle.Light, bar: SystemBarType.StatusBar }).catch(() => {}) }, [oscuro])
   useEffect(() => { if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style: noche ? SystemBarsStyle.Dark : SystemBarsStyle.Light, bar: SystemBarType.NavigationBar }).catch(() => {}) }, [noche])
   // Tomo está en la primera habitación
